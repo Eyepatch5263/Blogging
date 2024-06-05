@@ -1,0 +1,9 @@
+POST http://localhost:8000/api/auth/signup 
+Content-Type: application/json
+
+{
+    "name": "Kunaamgfnl",
+    "password":"fbjk@!Udfjyjtjt7u6t7",
+    "email":"fggnvdcbncfgbhjn@gmail.com"
+    
+}
