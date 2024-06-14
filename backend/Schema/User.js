@@ -55,7 +55,7 @@ const userSchema = new mongoose.Schema({
             type: String,
             default: "",
         },
-        website: {
+        linkedin: {
             type: String,
             default: "",
         }

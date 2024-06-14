@@ -1,6 +1,6 @@
-import mongoose, { Schema } from "mongoose";
+const mongoose=require('mongoose')
 
-const blogSchema = mongoose.Schema({
+const blogSchema = new mongoose.Schema({
 
     blog_id: {
         type: String,
@@ -29,7 +29,7 @@ const blogSchema = mongoose.Schema({
         // required: true
     },
     author: {
-        type: Schema.Types.ObjectId,
+        type: mongoose.Schema.Types.ObjectId,
         required: true,
         ref: 'users'
     },
@@ -52,7 +52,7 @@ const blogSchema = mongoose.Schema({
         },
     },
     comments: {
-        type: [Schema.Types.ObjectId],
+        type: [mongoose.Schema.Types.ObjectId],
         ref: 'comments'
     },
     draft: {
@@ -64,8 +64,8 @@ const blogSchema = mongoose.Schema({
 { 
     timestamps: {
         createdAt: 'publishedAt'
-    } 
-
+    }
 })
 
-export default mongoose.model("blogs", blogSchema);
+const Blogs=mongoose.model('blogs',blogSchema)
+module.exports=Blogs

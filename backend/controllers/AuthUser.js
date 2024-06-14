@@ -100,39 +100,21 @@ const GoogleAuth = async (req, res) => {
         console.log(error)
         res.json({ error: error.message })
     }
-
-
-
-    // getAuth().verifyIdToken(token).then(async(decodedUser)=>{
-    //     const {email,name,picture}=decodedUser
-    //     picture=picture.replace('s96-c',"s384-c")
-    //     let user=await User.findOne({"personal_info.email":"email"}).select("personal_info.name personal_info.username personal_info.profile_img google_auth").then((u)=>{return u||null})
-    //     .catch((e)=>{return res.status(500).json({error:e.message})})
-
-    //     console.log(email)
-    //     //login
-    //     if(user){
-    //         //by default google auth is false, so let's say if user have already signed up with some email his google_auth field would be false means the user have signed with his email and password and the email already exist so he won't be able to sign up with google auth now
-    //         if(!user.google_auth){
-    //             return res.status(403).json({error:"Email already exists, please login with password"})
-    //         }
-    //         else{
-    //             //signup
-    //             const username=await generateUsername(email)
-    //             user=  User.create({
-    //                 personal_info:{name:name,email,profile_img:picture,username},
-    //                 google_auth:true
-    //             })
-    //             await user.save((u)=>{
-    //                 user=u
-    //             })
-    //             .catch(err=>{return res.status(500).json({error:err.message})})
-    //         }
-    //     }
-    //     return res.status(200).json(formatDataToSent(user))
-    // })
-    // .catch(err=>{return res.status(500).json({error:"Failed to authenticate with google"})})
-
 }
 
-module.exports = { SignUpUser, SigninUser, GoogleAuth }
+const ChangePassword=async(req,res)=>{
+    const user_id=req.user
+    const {currentPassword,newPassword}=req.body
+    const user=await User.findOne({_id:user_id})
+    const isMatch=await bcryptjs.compare(currentPassword,user.personal_info.password)
+    if(!isMatch){
+        return res.status(403).json({error:"Current password is incorrect"})
+    }
+    const salt=await bcryptjs.genSalt(10)
+    const hashedPassword=await bcryptjs.hash(newPassword,salt)
+    user.personal_info.password=hashedPassword
+    await user.save()
+    return res.status(200).json({message:"Password changed successfully"})
+}
+
+module.exports = { SignUpUser, SigninUser, GoogleAuth, ChangePassword }

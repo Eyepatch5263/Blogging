@@ -1,4 +1,4 @@
-import mongoose, { Schema } from "mongoose";
+const {mongoose,Schema}=require('mongoose')
 
 const commentSchema = mongoose.Schema({
     
@@ -27,6 +27,7 @@ const commentSchema = mongoose.Schema({
     },
     isReply: {
         type: Boolean,
+        default:false
     },
     parent: {
         type: Schema.Types.ObjectId,
@@ -39,5 +40,5 @@ const commentSchema = mongoose.Schema({
         createdAt: 'commentedAt'
     }
 })
-
-export default mongoose.model("comments", commentSchema)
+const Comment=mongoose.model("comments", commentSchema)
+module.exports=Comment

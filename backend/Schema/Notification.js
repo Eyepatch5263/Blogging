@@ -1,5 +1,4 @@
-import mongoose, { Schema } from "mongoose";
-
+const {mongoose,Schema}=require("mongoose")
 const notificationSchema = mongoose.Schema({
     type: {
         type: String,
@@ -43,4 +42,7 @@ const notificationSchema = mongoose.Schema({
 }
 )
 
-export default mongoose.model("notification", notificationSchema)
+const Notification= mongoose.model("notification", notificationSchema)
+
+module.exports=Notification
+
