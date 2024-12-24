@@ -28,7 +28,10 @@ mongoose.connect(process.env.MONGO_DB_URI, { autoIndex: true })
     .then(() => { console.log("Mongodb connected Successfully") })
 
 
-app.use(cors())
+app.use(cors({
+    origin: "https://blogyfie.netlify.app/",
+    credentials: true
+}))
 app.use(express.urlencoded({ extended: false }))
 app.use(express.json())
 app.use(cookieParser())
