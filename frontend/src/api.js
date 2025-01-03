@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const API = axios.create({
-	baseURL: "http://localhost:8080/editor",
+	baseURL: import.meta.env.VITE_SERVER_DOMAIN+"/editor",
 });
 
 export const postImage = (data) =>
@@ -13,7 +13,7 @@ export const postImage = (data) =>
 
 
 	const API2 = axios.create({
-		baseURL: "http://localhost:8080/editor/",
+		baseURL: import.meta.env.VITE_SERVER_DOMAIN+"/editor",
 	});
 	
 	export const postImage2 = (data) =>

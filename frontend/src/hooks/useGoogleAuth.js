@@ -5,7 +5,7 @@ const useGoogleAuth=()=>{
     const googleAuth=async(token)=>{
         try {
         // console.log(token)
-        const res=await fetch("http://localhost:8080/api/auth/google-auth",{
+        const res=await fetch(import.meta.env.VITE_SERVER_DOMAIN+"/api/auth/google-auth",{
             method:'POST',
             headers:{
                 
@@ -14,12 +14,12 @@ const useGoogleAuth=()=>{
             body:JSON.stringify({token})
         })
         const data=await res.json()
-        console.log(data)
+        
         sessionStorage.setItem("user",JSON.stringify(data))
         if(data.error){
             throw new Error(data.error)
         }
-        return res.json()
+        return data
 
         } catch (error) {
             toast.error(error.message)

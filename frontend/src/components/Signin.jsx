@@ -1,31 +1,41 @@
 import React, { useState } from 'react'
 import googleIcon from '../imgs/google.png'
-import { Link, Navigate, redirect } from 'react-router-dom'
+import { Link, Navigate, redirect, useNavigate } from 'react-router-dom'
 import useSignin from '../hooks/useSignin'
 import { authWithGoogle } from '../common/firebase'
 import useGoogleAuth from '../hooks/useGoogleAuth'
+import { useAuthContext } from '../context/AuthContext'
+// import { useHistory } from "react-router-dom";
 function Signin({type}) {
     const [input,setInput]=useState({
         email:"",
         password:""
     })
 
+    const navigate=useNavigate()
     const {loading,Signin}=useSignin()
-
     const {googleAuth}=useGoogleAuth()
     const handleSubmit=async(e)=>{
         e.preventDefault()
         const data=await Signin(input)
-        console.log(data)
+        if(data){
+            navigate('/',{replace:true})
+            window.location.reload(false)
+        }
+    
         
     }
 
     const handleGoogleAuth=async(e)=>{
         e.preventDefault()
         const user=await authWithGoogle()
-        console.log(user)
-        const token=user.accessToken
-        await googleAuth(token)
+        const token= await user.accessToken
+        const res=await googleAuth(token)
+        if(res){
+            navigate('/',{replace:true})
+            window.location.reload(false)
+        }
+        
         
         
     }
@@ -47,7 +57,7 @@ function Signin({type}) {
                     <input value={input.password} onChange={(e)=>setInput({...input,password:e.target.value})}  style={{ fontSize: "16px" }} type="password" name="name" placeholder="Password" id="password" className="grow" />
                 </label>
             </div>
-            <button className='btn-light center mt-14'>
+            <button className='btn-light center px-8 mt-14'>
             {loading?<span className="loading loading-dots loading-lg"></span>:'Sign In'}
 
             </button>
@@ -57,12 +67,12 @@ function Signin({type}) {
                 <hr className='w-1/2 border-white'></hr>
 
             </div>
-            <button onClick={handleGoogleAuth} className='btn-light flex items-center justify-center gap-4 w-[80%] center'>
+            <button onClick={handleGoogleAuth} className='btn-dark flex border-b border-dark-grey items-center justify-center gap-4 md-max:w-[100%] center'>
                 <img src={googleIcon} className='w-6' />
                 Continue With Google
             </button>
             <Link to={'/signup'}>
-                <p className='text-center pt-5 text-white'>Don't have an account? <span className='font-bold'>Sign In</span></p>
+                <p className='text-center pt-5 text-xl text-white'>Don't have an account? <span className='font-medium text-2xl'>Sign Up</span></p>
             </Link>
         </form>
         </section>

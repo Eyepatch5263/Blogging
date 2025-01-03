@@ -54,7 +54,7 @@ export const tools = {
             // }
             endpoints:{
                 // byUrl:uploadImageUrl,
-                byFile:"http://localhost:8080/editor"
+                byFile:import.meta.env.VITE_SERVER_DOMAIN+"/editor"
             }
             
         }

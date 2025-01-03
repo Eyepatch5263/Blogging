@@ -17,7 +17,7 @@ const UserNavigation=()=> {
     }
     return (
     <AnimationWrapper
-    className="absolute right-0 z-50"
+    className="absolute right-0 z-250"
     transition={{duration:0.2 }}
 
     >
@@ -26,10 +26,11 @@ const UserNavigation=()=> {
             <LuFileEdit className='text-3xl'/>
                 <p style={{fontSize:"16px"}}>Write</p>
             </Link>
-            <Link style={{textDecoration:"none"}} to={`/user/${authUser.username}`} className=' flex gap-2 link pl-8 py-4 text-xl rounded-lg'>
+            <Link style={{textDecoration:"none"}}  to={`/user/${authUser?.username}`} className="flex gap-2 link pl-8 py-4 z-60 rounded-2xl">
             <CgProfile className='text-3xl' />
-                Profile
+                <p style={{fontSize:"16px"}}>Profile</p>
             </Link>
+            
             <Link style={{textDecoration:"none"}}  to={`/dashboard/blogs`} className='flex gap-2 link pl-8 py-4 text-xl rounded-2xl'>
             <PiCoffeeDuotone className='text-3xl'/>
                 Dashboard
@@ -46,7 +47,7 @@ const UserNavigation=()=> {
                 <h1 style={{fontSize:"20px"}}  className=' text-dark-grey mg-1 '>Logout </h1>
                 <IoMdLogOut className='text-3xl text-dark-grey' />
                     </div>
-                <p className='text-dark-grey'>@{authUser.username}</p>
+                <p className='text-dark-grey'>@{authUser?.username}</p>
             </button>
         </div>
 

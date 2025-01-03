@@ -1,4 +1,5 @@
-const bcryptjs = require('bcrypt')
+const { scryptSync, randomBytes } = require("crypto");
+
 const User = require('../Schema/User')
 const { generateUsername } = require('../utils/generateUsername');
 const { formatDataToSent } = require('../utils/formatDataToSentSignup');
@@ -7,6 +8,18 @@ const { getAuth } = require('firebase-admin/auth')
 const emailRegex = /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/; // regex for email
 const passwordRegex = /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{6,20}$/; // regex for password
 
+const encryptPassword = (password, salt) => {
+    return scryptSync(password, salt, 32).toString('hex');
+};
+
+const matchPassword = (password, hash) => {
+    // extract salt from the hashed string
+    // our hex password length is 32*2 = 64
+    const salt = hash.slice(64);
+    const originalPassHash = hash.slice(0, 64);
+    const currentPassHash = encryptPassword(password, salt);
+    return originalPassHash === currentPassHash;
+};
 
 const SignUpUser = async (req, res) => {
     try {
@@ -16,8 +29,8 @@ const SignUpUser = async (req, res) => {
         if (!emailRegex.test(email)) return res.status(403).json({ error: "Email is Invalid" })
         if (!passwordRegex.test(password)) return res.status(403).json({ error: "Password should be 6 to 20 letters long and should contain alpha-numeric" })
 
-        const salt = await bcryptjs.genSalt(10)
-        const hashedPassword = await bcryptjs.hash(password, salt)
+        const salt = randomBytes(16).toString("hex");
+        const hashedPassword = encryptPassword(password, salt) + salt;
 
         const usernameGenerated = await generateUsername(email)
         const user = await User.create({
@@ -46,7 +59,7 @@ const SigninUser = async (req, res) => {
             return res.status(404).json({ error: "User does not exist" })
         }
         if (!user.google_auth) {
-            const isMatch = await bcryptjs.compare(password, user.personal_info.password)
+            const isMatch = matchPassword(password, user.personal_info.password)
             if (!isMatch) {
                 return res.status(403).json({ error: "Password is incorrect" })
             }
@@ -102,19 +115,19 @@ const GoogleAuth = async (req, res) => {
     }
 }
 
-const ChangePassword=async(req,res)=>{
-    const user_id=req.user
-    const {currentPassword,newPassword}=req.body
-    const user=await User.findOne({_id:user_id})
-    const isMatch=await bcryptjs.compare(currentPassword,user.personal_info.password)
-    if(!isMatch){
-        return res.status(403).json({error:"Current password is incorrect"})
+const ChangePassword = async (req, res) => {
+    const user_id = req.user
+    const { currentPassword, newPassword } = req.body
+    const user = await User.findOne({ _id: user_id })
+    const isMatch = matchPassword(currentPassword, user.personal_info.password)
+    if (!isMatch) {
+        return res.status(403).json({ error: "Current password is incorrect" })
     }
-    const salt=await bcryptjs.genSalt(10)
-    const hashedPassword=await bcryptjs.hash(newPassword,salt)
-    user.personal_info.password=hashedPassword
+    const salt = randomBytes(16).toString("hex");
+    const hashedPassword = encryptPassword(newPassword, salt) + salt;
+    user.personal_info.password = hashedPassword
     await user.save()
-    return res.status(200).json({message:"Password changed successfully"})
+    return res.status(200).json({ message: "Password changed successfully" })
 }
 
 module.exports = { SignUpUser, SigninUser, GoogleAuth, ChangePassword }

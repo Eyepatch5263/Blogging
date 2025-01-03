@@ -1,7 +1,6 @@
 import { useState } from "react"
 import toast, { Toaster } from 'react-hot-toast';
 import { storeInSession } from "../common/session";
-import { useAuthContext } from "../context/AuthContext";
 
 const useSignin=()=> {
     const[loading,setLoading]=useState(false)
@@ -25,7 +24,7 @@ const useSignin=()=> {
         } 
         setLoading(true)
         try {
-            const res=await fetch("http://localhost:8080/api/auth/signin",{
+            const res=await fetch(import.meta.env.VITE_SERVER_DOMAIN+"/api/auth/signin",{
                 method:"POST",
                 headers:{
                     "Content-Type":"application/json"
@@ -38,7 +37,6 @@ const useSignin=()=> {
             const data= await res.json()
             storeInSession("user",JSON.stringify(data))
             data2=JSON.stringify(data)
-            console.log(data)
             if(data.error){
                 throw new Error(data.error)
             }

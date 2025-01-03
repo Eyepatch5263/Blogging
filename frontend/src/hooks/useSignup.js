@@ -5,7 +5,7 @@ import { storeInSession } from "../common/session";
 const useSignup=()=> {
     const[loading,setLoading]=useState(false)
     const Signup=async({email,password,name})=>{
-    
+    let data2
         if(!email || !password || !name){
             toast.error("All fields are required")
             return false
@@ -28,7 +28,7 @@ const useSignup=()=> {
         } 
         setLoading(true)
         try {
-            const res=await fetch("http://localhost:8080/api/auth/signup",{
+            const res=await fetch(import.meta.env.VITE_SERVER_DOMAIN+"/api/auth/signup",{
                 method:"POST",
                 headers:{
                     "Content-Type":"application/json"
@@ -40,9 +40,8 @@ const useSignup=()=> {
                 })
             })
             const data= await res.json()
-            console.log(data)
             storeInSession("user",JSON.stringify(data))
-            
+            data2=JSON.stringify(data)
             if(data.error){
                 throw new Error(data.error)
             }
@@ -53,7 +52,7 @@ const useSignup=()=> {
         finally{
             setLoading(false)
         }
-        return data
+    return data2
     }
     return {loading,Signup}
 }
