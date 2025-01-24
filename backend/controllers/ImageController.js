@@ -12,7 +12,6 @@ exports.uploadImage= async function(req,res){
     else{
         return res.status(400).json({error:"Please provide a file"})
     }
-    console.log(cloudinaryRes?.url)
     res.json({
         'success':1,
         "file":{

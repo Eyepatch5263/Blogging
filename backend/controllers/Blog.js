@@ -204,7 +204,6 @@ const getSpecificBlog=async(req,res)=>{
     .populate("author","personal_info.name personal_info.username personal_info.profile_img")
     .select("title des content activity banner publishedAt blog_id tags")
     .then(blog=>{
-        console.log(blog)
         User.findOneAndUpdate({"personal_info.username":blog?.author.personal_info.username},{
             $inc:{"account_info.total_reads":incrementalValue}
         })
@@ -240,7 +239,6 @@ const userWrittenBlogs=(req,res)=>{
     .sort({publishedAt:-1})
     .select("title banner publishedAt blog_id activity des draft -_id")
     .then(blogs=>{
-        console.log(blogs)
         return res.status(200).json({blogs})
     })
     .catch(err=>{
@@ -254,7 +252,6 @@ const userWrittenBlogsCount=(req,res)=>{
     const {draft,query}=req.body
     Blog.countDocuments({author:user_id, draft, title:new RegExp(query,"i")})
     .then(count=>{
-        console.log(count)
         return res.status(200).json({totalDocs:count})
     })
     .catch(err=>{

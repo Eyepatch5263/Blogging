@@ -37,7 +37,6 @@ const updateProfile=(req,res)=>{
         runValidators:true
     })
     .then(()=>{
-        console.log(username)
         return res.status(200).json({username})
     })
     .catch(err=>{

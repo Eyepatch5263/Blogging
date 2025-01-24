@@ -9,8 +9,20 @@ const cookieParser = require('cookie-parser')
 const bodyParser = require("body-parser")
 const cors = require('cors')
 const admin = require("firebase-admin")
-const serviceAccount = require('./mern-blogs-b15a6-firebase-adminsdk-fav7q-56e26ad2ef.json',assert={type:"json"}) 
-const uploadRoute=require('./routes/imageRoute')
+const serviceAccount = {
+    type: process.env.FIREBASE_TYPE,
+    project_id: process.env.FIREBASE_PROJECT_ID,
+    private_key_id: process.env.FIREBASE_PRIVATE_KEY_ID,
+    private_key: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n'),
+    client_email: process.env.FIREBASE_CLIENT_EMAIL,
+    client_id: process.env.FIREBASE_CLIENT_ID,
+    auth_uri: process.env.FIREBASE_AUTH_URI,
+    token_uri: process.env.FIREBASE_TOKEN_URI,
+    auth_provider_x509_cert_url: process.env.FIREBASE_AUTH_PROVIDER_X509_CERT_URL,
+    client_x509_cert_url: process.env.FIREBASE_CLIENT_X509_CERT_URL,
+    universe_domain: process.env.FIREBASE_UNIVERSE_DOMAIN
+};
+const uploadRoute = require('./routes/imageRoute');
 const BlogRoute=require('./routes/BlogRoute')
 const getBlog=require('./routes/getBlog')
 const getUser=require('./routes/userRoute')
@@ -22,7 +34,8 @@ const newNotification=require('./routes/notification')
 
 
 admin.initializeApp({
-    credential: admin.credential.cert(serviceAccount)
+    credential: admin.credential.cert(serviceAccount),
+    databaseURL:"https://mern-blogs-b15a6.firebaseio.com"
 });
 
 
