@@ -1,19 +1,20 @@
-.writing-surface { border-color: var(--border-strong); background: var(--surface); }
-.writing-surface .tiptap-content .tiptap { min-height: 330px; outline: none; color: var(--ink-soft); font-size: 16px; line-height: 1.9; overflow-wrap: anywhere; }
+.writing-surface { width: 100%; min-width: 0; max-width: 100%; border-color: var(--border-strong); background: var(--surface); }
+.writing-surface .tiptap-content { width: 100%; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.writing-surface .tiptap-content .tiptap { width: 100%; min-width: 0; max-width: 100%; min-height: 330px; outline: none; color: var(--ink-soft); font-size: 16px; line-height: 1.9; overflow-wrap: anywhere; }
 .writing-surface .tiptap-content .tiptap > * + * { margin-top: 1.05em; }
 .writing-surface .tiptap-content .tiptap p { margin: 0 0 1.15em; }
-.writing-surface .tiptap-content .tiptap h1, .writing-surface .tiptap-content .tiptap h2, .writing-surface .tiptap-content .tiptap h3 { color: var(--ink); font-family: var(--font-display); font-weight: 500; line-height: 1.2; letter-spacing: -.035em; }
-.writing-surface .tiptap-content .tiptap h1 { font-size: 2.05rem; }
-.writing-surface .tiptap-content .tiptap h2 { font-size: 1.65rem; }
-.writing-surface .tiptap-content .tiptap h3 { font-size: 1.3rem; }
-.writing-surface .tiptap-content .tiptap blockquote { border-left: 2px solid var(--moss); margin: 1.5rem 0; padding-left: 1rem; color: var(--quote); font-family: var(--font-display); font-size: 1.25rem; font-style: italic; }
+.writing-surface .tiptap-content .tiptap h1, .writing-surface .tiptap-content .tiptap h2, .writing-surface .tiptap-content .tiptap h3 { color: var(--ink); font-family: var(--font-display); font-weight: 500; line-height: 1.2; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.writing-surface .tiptap-content .tiptap h1 { font-size: clamp(1.65rem, 7vw, 2.05rem); }
+.writing-surface .tiptap-content .tiptap h2 { font-size: clamp(1.4rem, 5.5vw, 1.65rem); }
+.writing-surface .tiptap-content .tiptap h3 { font-size: clamp(1.2rem, 4.5vw, 1.3rem); }
+.writing-surface .tiptap-content .tiptap blockquote { border-left: 2px solid var(--terracotta); margin: 1.5rem 0; padding-left: 1rem; color: var(--quote); font-family: var(--font-display); font-size: 1.25rem; font-style: italic; }
 .writing-surface .tiptap-content .tiptap ul, .writing-surface .tiptap-content .tiptap ol { padding-left: 1.5rem; }
 .writing-surface .tiptap-content .tiptap li { margin: .35rem 0; }
-.writing-surface .tiptap-content .tiptap a, .story-body a { color: var(--moss); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
-.writing-surface .tiptap-content .tiptap pre { overflow-x: auto; border-radius: 6px; padding: 1rem; background: var(--code-surface); color: var(--ink-soft); font-size: .875rem; line-height: 1.6; }
-.writing-surface .tiptap-content .tiptap code, .story-body code { border-radius: 3px; background: var(--code-inline); color: var(--ink-soft); padding: .1rem .25rem; font-size: .9em; }
+.writing-surface .tiptap-content .tiptap a, .story-body a { color: var(--terracotta); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; word-break: break-word; }
+.writing-surface .tiptap-content .tiptap pre { width: 100%; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; border-radius: 8px; padding: 1rem; background: var(--code-surface); color: var(--ink-soft); font-size: .875rem; line-height: 1.6; }
+.writing-surface .tiptap-content .tiptap code, .story-body code { border-radius: 3px; background: var(--code-inline); color: var(--ink-soft); padding: .1rem .25rem; font-size: .9em; overflow-wrap: anywhere; }
 .writing-surface .tiptap-content .tiptap pre code { background: transparent; padding: 0; }
-.writing-surface .tiptap-content .tiptap img { display: block; max-width: 100%; max-height: 540px; margin: 1.25rem auto; border-radius: 3px; object-fit: contain; }
+.writing-surface .tiptap-content .tiptap img { display: block; width: auto; max-width: 100%; max-height: 540px; height: auto; margin: 1.25rem auto; border-radius: 8px; object-fit: contain; }
 .writing-surface .tiptap-content .tiptap hr { margin: 2rem auto; max-width: 130px; border: 0; border-top: 1px solid var(--border-strong); }
 .writing-surface .tiptap-content .tiptap p.is-editor-empty:first-child::before { color: var(--muted); content: "Let the first paragraph be enough…"; float: left; height: 0; pointer-events: none; }
 .story-body { overflow-wrap: anywhere; }
@@ -27,9 +28,9 @@
 .story-body s, .story-body del { text-decoration: line-through; }
 .story-body ul, .story-body ol { padding-left: 1.5rem; }
 .story-body li { margin: .45rem 0; }
-.story-body pre { max-width: 100%; overflow-x: auto; border-radius: 6px; background: var(--code-surface); padding: 1rem; }
+.story-body pre { width: 100%; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; border-radius: 8px; background: var(--code-surface); padding: 1rem; }
 
 @media (max-width: 640px) {
   .writing-surface .tiptap-content .tiptap { min-height: 280px; font-size: 15px; line-height: 1.8; }
-  .writing-surface .tiptap-content .tiptap h1 { font-size: 1.8rem; }
+  .writing-surface .tiptap-content .tiptap h1 { font-size: clamp(1.55rem, 8vw, 1.8rem); }
 }

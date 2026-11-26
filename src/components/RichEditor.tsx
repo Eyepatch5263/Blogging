@@ -4,7 +4,7 @@ import Image from "@tiptap/extension-image";
 import Placeholder from "@tiptap/extension-placeholder";
 import StarterKit from "@tiptap/starter-kit";
 import { EditorContent, useEditor, type JSONContent } from "@tiptap/react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 function esc(value: string) { return value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]!); }
 function safeHref(value: string) { try { const url = new URL(value); return ["https:", "http:", "mailto:"].includes(url.protocol) ? url.toString() : ""; } catch { return ""; } }
@@ -55,29 +55,31 @@ export function toEditorJS(document: JSONContent | null) {
   return { time: Date.now(), version: "2.30.0", blocks };
 }
 
-export default function RichEditor({ initialBlocks, onChange }: { initialBlocks: Array<Record<string, unknown>>; onChange: (content: JSONContent) => void }) {
+export default function RichEditor({ initialBlocks, onChange, onDirtyChange, readOnly = false }: { initialBlocks: Array<Record<string, unknown>>; onChange: (content: JSONContent) => void; onDirtyChange?: () => void; readOnly?: boolean }) {
   const [error, setError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const editor = useEditor({
     extensions: [StarterKit.configure({ heading: { levels: [1, 2, 3] }, link: { openOnClick: false, HTMLAttributes: { rel: "noopener noreferrer nofollow", target: "_blank" } } }), Image.configure({ allowBase64: false, HTMLAttributes: { class: "rich-image" } }), Placeholder.configure({ placeholder: "Let the first paragraph be enough…" })],
     content: legacyBlocksToHTML(initialBlocks),
+    editable: !readOnly,
     immediatelyRender: false,
     onCreate: ({ editor: instance }) => onChange(instance.getJSON()),
-    onUpdate: ({ editor: instance }) => onChange(instance.getJSON()),
+    onUpdate: ({ editor: instance }) => { onChange(instance.getJSON()); onDirtyChange?.(); },
   });
+  useEffect(() => { editor?.setEditable(!readOnly); }, [editor, readOnly]);
   const imageFromURL = () => {
     const source = window.prompt("Paste an image URL (https://…)"); if (!source) return;
     const url = safeHref(source.trim()); if (!url.startsWith("https://")) { setError("Use a valid https image URL."); return; }
     editor?.chain().focus().setImage({ src: url }).run(); setError("");
   };
   const uploadImage = async (file?: File) => {
-    if (!file || !editor) return; setError("");
+    if (!file || !editor || readOnly) return; setError("");
     if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 10 * 1024 * 1024) { setError("Choose a JPEG, PNG or WebP image under 10 MB."); return; }
     const form = new FormData(); form.set("image", file);
     try { const response = await fetch("/api/v1/editor", { method: "POST", body: form }); const result = await response.json(); if (!response.ok || !result.file?.url) throw new Error(result.error || "Image upload is not available yet."); editor.chain().focus().setImage({ src: result.file.url, alt: file.name }).run(); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Image upload failed."); }
   };
-  const button = (label: string, title: string, action: () => void, active = false) => <button type="button" key={label} title={title} aria-label={title} aria-pressed={active} onClick={action} disabled={!editor} className={`min-h-10 min-w-10 shrink-0 rounded px-2 text-xs font-semibold transition-colors hover:bg-[var(--moss-soft)] disabled:opacity-40 sm:h-8 sm:min-h-8 sm:min-w-8 ${active ? "bg-[var(--moss-soft)] text-[var(--moss)]" : "text-[var(--ink-soft)]"}`}>{label}</button>;
+  const button = (label: string, title: string, action: () => void, active = false) => <button type="button" key={label} title={title} aria-label={title} aria-pressed={active} onClick={action} disabled={!editor || readOnly} className={`min-h-10 min-w-10 shrink-0 rounded px-2 text-xs font-semibold transition-colors hover:bg-[var(--terracotta-soft)] disabled:opacity-40 sm:h-8 sm:min-h-8 sm:min-w-8 ${active ? "bg-[var(--terracotta-soft)] text-[var(--terracotta)]" : "text-[var(--ink-soft)]"}`}>{label}</button>;
   const addLink = () => {
     if (!editor) return;
     const existing = editor.getAttributes("link").href as string | undefined;
@@ -85,14 +87,14 @@ export default function RichEditor({ initialBlocks, onChange }: { initialBlocks:
     const href = safeHref(input.trim()); if (!href) { setError("Use a valid http, https or mailto link."); return; }
     editor.chain().focus().extendMarkRange("link").setLink({ href }).run(); setError("");
   };
-  if (!editor) return <div className="writing-surface min-h-[380px] rounded-md border border-[var(--border-strong)] bg-[var(--surface)]" aria-label="Story editor"/>;
-  return <section className="writing-surface overflow-hidden rounded-md border border-[var(--border-strong)] bg-[var(--surface)]" aria-label="Story editor">
-    <div className="sticky top-[72px] z-10 flex flex-nowrap items-center gap-1 overflow-x-auto border-b border-[var(--line)] bg-[var(--surface)] p-2 [scrollbar-width:thin] sm:flex-wrap sm:overflow-visible">
+  if (!editor) return <div className="writing-surface w-full min-w-0 max-w-full min-h-[380px] rounded-[10px] border border-[var(--border-strong)] bg-[var(--surface)]" aria-label="Story editor"/>;
+  return <section className="writing-surface w-full min-w-0 max-w-full rounded-[10px] border border-[var(--border-strong)] bg-[var(--surface)]" aria-label="Story editor">
+    <div role="toolbar" aria-label="Story formatting" className="sticky top-[72px] z-10 flex flex-wrap items-center gap-1.5 border-b border-[var(--line)] bg-[var(--surface)] p-2.5">
       {button("B", "Bold", () => editor.chain().focus().toggleBold().run(), editor.isActive("bold"))}
       {button("I", "Italic", () => editor.chain().focus().toggleItalic().run(), editor.isActive("italic"))}
       {button("U", "Underline", () => editor.chain().focus().toggleUnderline().run(), editor.isActive("underline"))}
       {button("S", "Strikethrough", () => editor.chain().focus().toggleStrike().run(), editor.isActive("strike"))}
-      <span className="mx-1 h-5 w-px bg-[var(--border-strong)]"/>
+      <span aria-hidden="true" className="mx-1 hidden h-5 w-px bg-[var(--border-strong)] sm:block"/>
       {button("H1", "Large heading", () => editor.chain().focus().toggleHeading({ level: 1 }).run(), editor.isActive("heading", { level: 1 }))}
       {button("H2", "Section heading", () => editor.chain().focus().toggleHeading({ level: 2 }).run(), editor.isActive("heading", { level: 2 }))}
       {button("¶", "Paragraph", () => editor.chain().focus().setParagraph().run(), editor.isActive("paragraph"))}
@@ -107,8 +109,8 @@ export default function RichEditor({ initialBlocks, onChange }: { initialBlocks:
       {button("↷", "Redo", () => editor.chain().focus().redo().run())}
       <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(event) => { void uploadImage(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }}/>
     </div>
-    <EditorContent editor={editor} className="tiptap-content min-h-[340px] px-5 py-4 sm:px-8 sm:py-6"/>
-    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-[var(--line)] px-4 py-2 text-[10px] text-[var(--text-tertiary)]"><span>Write in your own rhythm. Formatting stays with your story.</span><span className="shrink-0">{editor.getText().trim().split(/\s+/).filter(Boolean).length} words</span></div>
+    <EditorContent editor={editor} className="tiptap-content w-full min-w-0 max-w-full min-h-[340px] px-3 py-4 sm:px-8 sm:py-6"/>
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-[var(--line)] px-4 py-2 text-[10px] text-[var(--text-tertiary)]"><span className="min-w-0">A clear page for whatever you have to say.</span></div>
     {error && <p role="alert" className="border-t border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-2 text-xs text-[var(--danger)]">{error}</p>}
   </section>;
 }

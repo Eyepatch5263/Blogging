@@ -137,7 +137,7 @@ async function handle(method: string, path: string, request: Request) {
     const parsed = z.object({ title: z.string().trim().min(1).max(180), banner: z.string().url().max(2000).or(z.literal("")), content: z.unknown(), tags: z.array(z.string().trim().min(1).max(40)).max(10), des: z.string().max(200), draft: z.boolean().optional(), id: z.string().max(120).optional() }).safeParse(input);
     if (!parsed.success) return response({ error: parsed.error.issues[0]?.message ?? "Check your story details" }, 400);
     const data = parsed.data;
-    if (!data.draft && (!data.des.trim() || !data.banner || !Array.isArray((data.content as any)?.blocks) || !(data.content as any).blocks.length || !data.tags.length)) return response({ error: "Add a description, cover image, story content and at least one topic before publishing." }, 400);
+    if (!data.draft && (!data.des.trim() || !Array.isArray((data.content as any)?.blocks) || !(data.content as any).blocks.length || !data.tags.length)) return response({ error: "Add a description, story content and at least one topic before publishing." }, 400);
     const tags = [...new Set(data.tags.map((tag) => tag.toLowerCase()))];
     if (data.id) {
       const blog = await Blog.findOne({ blog_id: data.id, author: user._id });

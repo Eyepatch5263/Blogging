@@ -2,11 +2,18 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { JSONContent } from "@tiptap/react";
-import { ArrowLeft, Eye, Send } from "runeicons-react";
+import { ArrowLeft, Clock, Eye, Send } from "runeicons-react";
 import RichEditor, { toEditorJS } from "@/components/RichEditor";
+import { estimateReadingMinutes } from "@/lib/reading-time";
 import type { Story } from "@/types/blog";
+
+function editorText(node: JSONContent | null): string {
+  if (!node) return "";
+  if (node.type === "text") return node.text ?? "";
+  return (node.content ?? []).map(editorText).join(" ");
+}
 
 export default function EditorForm({ story }: { story?: Story }) {
   const router = useRouter();
@@ -15,39 +22,140 @@ export default function EditorForm({ story }: { story?: Story }) {
   const [banner, setBanner] = useState(story?.banner ?? "");
   const [tagText, setTagText] = useState(story?.tags?.join(", ") ?? "");
   const [content, setContent] = useState<JSONContent | null>(null);
+  const [storyId, setStoryId] = useState<string | null>(story?.blog_id ?? null);
+  const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [editingLocked, setEditingLocked] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const save = async (draft: boolean) => {
-    setSaving(true); setError(""); setMessage("");
+  const revision = useRef(0);
+  const failedRevision = useRef<number | null>(null);
+  const savingRef = useRef(false);
+  const autosaveEnabled = !story || story.draft !== false;
+  const words = editorText(content).trim().split(/\s+/u).filter(Boolean).length;
+  const minutes = estimateReadingMinutes(words);
+
+  const markDirty = () => {
+    revision.current += 1;
+    setDirty(true);
+    setError("");
+    setMessage("");
+  };
+
+  const save = async (draft: boolean, automatic = false) => {
+    if (savingRef.current || !title.trim()) return;
+    savingRef.current = true;
+    const savedRevision = revision.current;
+    setSaving(true);
+    if (!automatic) setEditingLocked(true);
+    setError("");
+    setMessage("");
     try {
       const response = await fetch("/api/v1/create-blog", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, des, banner, content: toEditorJS(content), tags: tagText.split(",").map((tag) => tag.trim()).filter(Boolean), draft, ...(story?.blog_id ? { id: story.blog_id } : {}) }),
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title,
+          des,
+          banner,
+          content: toEditorJS(content),
+          tags: tagText.split(",").map((tag) => tag.trim()).filter(Boolean),
+          draft,
+          ...(storyId ? { id: storyId } : {}),
+        }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not save this story");
-      setMessage(draft ? "Draft saved." : "Your story is published.");
-      if (!draft) router.push(`/blog/${encodeURIComponent(data.id)}`);
-      else if (!story) router.replace(`/write/${encodeURIComponent(data.id)}`);
-      router.refresh();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save this story."); }
-    finally { setSaving(false); }
+      if (typeof data.id === "string" && !storyId) {
+        setStoryId(data.id);
+        if (draft) router.replace(`/write/${encodeURIComponent(data.id)}`);
+      }
+      if (revision.current === savedRevision) {
+        setDirty(false);
+        failedRevision.current = null;
+      } else {
+        setDirty(true);
+      }
+      if (!draft) {
+        router.push(`/blog/${encodeURIComponent(data.id)}`);
+        return;
+      }
+      if (!automatic) {
+        setMessage("Draft saved.");
+        router.refresh();
+      }
+    } catch (cause) {
+      if (automatic && revision.current !== savedRevision) {
+        failedRevision.current = null;
+        setError("");
+      } else {
+        if (automatic) failedRevision.current = savedRevision;
+        setError(cause instanceof Error ? cause.message : "Could not save this story.");
+      }
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+      if (!automatic) setEditingLocked(false);
+    }
   };
-  return <main className="shell max-w-[900px] pb-28 pt-6 sm:pb-20 sm:pt-8">
-    <Link href="/dashboard" className="inline-flex min-h-10 items-center gap-2 text-[12px] text-[var(--muted)] hover:text-[var(--moss)]"><ArrowLeft size={15}/> Your stories</Link>
-    <div className="mb-7 mt-6 border-b border-[var(--line)] pb-6 sm:mt-8"><div className="eyebrow">The writing room</div><h1 className="serif mt-2 text-[clamp(36px,6vw,54px)] leading-tight">{story ? "Shape your story." : "Start with a thought."}</h1><p className="mt-2 max-w-[560px] text-[13px] leading-6 text-[var(--muted)]">Write and format your story, then save a draft or publish when you’re ready.</p></div>
-    <div className="grid gap-5">
-      <label className="grid gap-2 text-xs font-semibold text-[var(--ink-soft)]">Story title<input className="field serif !text-[21px] sm:!text-[23px]" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={180} placeholder="Give your story a title"/></label>
-      <label className="grid gap-2 text-xs font-semibold text-[var(--ink-soft)]">A short introduction<textarea className="field min-h-[86px] resize-y" value={des} onChange={(event) => setDes(event.target.value)} maxLength={200} placeholder="What will readers find here?"/><span className="text-right text-[10px] font-normal text-[var(--muted)]">{des.length}/200</span></label>
-      <label className="grid gap-2 text-xs font-semibold text-[var(--ink-soft)]">Cover image URL<input className="field" value={banner} onChange={(event) => setBanner(event.target.value)} type="url" placeholder="https://…"/></label>
-      <label className="grid gap-2 text-xs font-semibold text-[var(--ink-soft)]">Topics <span className="font-normal text-[var(--muted)]">Separate with commas, up to 10.</span><input className="field" value={tagText} onChange={(event) => setTagText(event.target.value)} placeholder="culture, design, notes"/></label>
-      <div><div className="mb-2 text-xs font-semibold text-[var(--ink-soft)]">Your story</div><RichEditor initialBlocks={(story?.content?.blocks ?? []) as Array<Record<string, unknown>>} onChange={setContent}/></div>
-    </div>
-    {error && <p role="alert" className="mt-4 text-sm text-[var(--danger)]">{error}</p>}{message && <p role="status" className="mt-4 text-sm text-[var(--moss)]">{message}</p>}
-    <div className="sticky bottom-3 z-20 mt-7 grid gap-3 rounded-[12px] border border-[var(--line)] bg-[var(--surface)]/95 px-3 py-3 shadow-[0_12px_36px_-24px_rgba(0,0,0,.35)] backdrop-blur-lg sm:bottom-4 sm:flex sm:items-center sm:justify-between sm:gap-4 sm:rounded-full sm:px-4">
-      <span className="hidden text-[11px] text-[var(--muted)] sm:block">{saving ? "Saving your work…" : "Your changes are saved when you choose."}</span>
-      <div className="grid grid-cols-2 gap-2 sm:flex"><button type="button" onClick={() => void save(true)} disabled={saving} className="btn-outline !min-h-[40px] !px-3"><Eye size={14}/> Save draft</button><button type="button" onClick={() => void save(false)} disabled={saving} className="btn-primary !min-h-[40px] !px-3"><Send size={14}/> Publish</button></div>
+
+  useEffect(() => {
+    if (!autosaveEnabled || !dirty || saving || !title.trim() || error || failedRevision.current === revision.current) return;
+    const timer = window.setTimeout(() => { void save(true, true); }, 1100);
+    return () => window.clearTimeout(timer);
+  }, [autosaveEnabled, dirty, saving, title, des, banner, tagText, content, error, storyId]);
+
+  const saveStatus = saving
+    ? "Saving…"
+    : error
+      ? "Not saved · your writing is still here"
+      : message || (!autosaveEnabled
+        ? dirty ? "Unpublished changes" : "Published · use Publish to update"
+        : dirty ? "Unsaved changes" : storyId ? "Draft saved" : "Autosave begins with your title");
+
+  return <main className="shell w-full min-w-0 max-w-[800px] pb-16 pt-4 sm:pb-20 sm:pt-8">
+    <h1 className="sr-only">Writing studio</h1>
+    <header className="flex min-w-0 flex-col gap-3 border-b border-[var(--line)] pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <Link href="/dashboard" className="inline-flex min-h-10 w-fit items-center gap-2 text-[12px] text-[var(--muted)] transition-colors hover:text-[var(--terracotta)]"><ArrowLeft size={15}/> Your stories</Link>
+      <div className="flex min-w-0 flex-col gap-2 sm:items-end">
+        <span role="status" aria-live="polite" className="min-w-0 text-[11px] text-[var(--muted)]">{saveStatus}</span>
+        <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex">
+          {story && !story.draft
+            ? <Link href={`/blog/${encodeURIComponent(story.blog_id)}`} target="_blank" rel="noreferrer" className="btn-outline min-w-0 !min-h-[40px] !px-3"><Eye size={14}/> View story</Link>
+            : <button type="button" onClick={() => void save(true)} disabled={saving || !title.trim()} className="btn-outline min-w-0 !min-h-[40px] !px-3"><Eye size={14}/> Save draft</button>}
+          <button type="button" onClick={() => void save(false)} disabled={saving || !title.trim()} className="btn-primary min-w-0 !min-h-[40px] !px-3"><Send size={14}/> {story && !story.draft ? "Publish changes" : "Publish"}</button>
+        </div>
+      </div>
+    </header>
+
+    <section className="mb-7 mt-7 border-b border-[var(--line)] pb-6 sm:mb-8 sm:mt-9 sm:pb-8">
+      <div className="eyebrow">The writing studio</div>
+      <p className="serif mt-2 text-[20px] leading-7 text-[var(--ink-soft)] sm:text-[23px]">A little space for good words.</p>
+      <p className="mt-2 max-w-[560px] text-[13px] leading-6 text-[var(--muted)]">Start with a thought. Shape it at your own pace; your draft saves as you write.</p>
+    </section>
+
+    {error && <p role="alert" className="mb-5 rounded-[10px] border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-[12px] text-[var(--danger)]">{error}</p>}
+    <div className="grid min-w-0 gap-7 sm:gap-8">
+      <div className="min-w-0">
+        <label htmlFor="story-title" className="sr-only">Story title</label>
+        <input id="story-title" className="writing-title" value={title} onChange={(event) => { setTitle(event.target.value); markDirty(); }} readOnly={editingLocked} maxLength={180} placeholder="Give your story a title…"/>
+        <label htmlFor="story-subtitle" className="sr-only">A short introduction</label>
+        <textarea id="story-subtitle" className="writing-subtitle mt-4 min-h-[58px]" value={des} onChange={(event) => { setDes(event.target.value); markDirty(); }} readOnly={editingLocked} maxLength={200} placeholder="Add a subtitle that gives readers a reason to stay…"/>
+        <div className="mt-1 text-right text-[10px] text-[var(--text-tertiary)]">{des.length}/200</div>
+      </div>
+
+      <div className="grid min-w-0 gap-5 border-y border-[var(--line)] py-5 sm:grid-cols-2 sm:gap-6">
+        <label className="grid min-w-0 content-start gap-2 text-[12px] font-semibold text-[var(--ink-soft)]">Cover image URL <span className="font-normal text-[var(--muted)]">Optional · skip for a text-only story</span><input className="field min-w-0" value={banner} onChange={(event) => { setBanner(event.target.value); markDirty(); }} readOnly={editingLocked} type="url" placeholder="https://…"/></label>
+        <label className="grid min-w-0 content-start gap-2 text-[12px] font-semibold text-[var(--ink-soft)]">Topics <span className="font-normal text-[var(--muted)]">Add at least one to publish · separate with commas</span><input className="field min-w-0" value={tagText} onChange={(event) => { setTagText(event.target.value); markDirty(); }} readOnly={editingLocked} placeholder="culture, ideas, notes"/></label>
+      </div>
+
+      <section className="min-w-0" aria-label="Story body">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="serif text-[21px] text-[var(--ink)] sm:text-[23px]">Your story</h2>
+          <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--muted)]"><Clock size={13}/>{words} {words === 1 ? "word" : "words"} · {minutes} min read</span>
+        </div>
+        <RichEditor initialBlocks={(story?.content?.blocks ?? []) as Array<Record<string, unknown>>} onChange={setContent} onDirtyChange={markDirty} readOnly={editingLocked}/>
+      </section>
     </div>
   </main>;
 }
