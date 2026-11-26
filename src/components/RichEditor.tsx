@@ -1,0 +1,114 @@
+"use client";
+
+import Image from "@tiptap/extension-image";
+import Placeholder from "@tiptap/extension-placeholder";
+import StarterKit from "@tiptap/starter-kit";
+import { EditorContent, useEditor, type JSONContent } from "@tiptap/react";
+import { useRef, useState } from "react";
+
+function esc(value: string) { return value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]!); }
+function safeHref(value: string) { try { const url = new URL(value); return ["https:", "http:", "mailto:"].includes(url.protocol) ? url.toString() : ""; } catch { return ""; } }
+function legacyBlocksToHTML(blocks: Array<Record<string, unknown>> = []) {
+  return blocks.map((block) => {
+    const data = (block.data ?? {}) as Record<string, unknown>;
+    const text = typeof data.text === "string" ? data.text : "";
+    if (block.type === "header") { const level = Math.min(3, Math.max(1, Number(data.level) || 2)); return `<h${level}>${text}</h${level}>`; }
+    if (block.type === "quote") return `<blockquote><p>${text}</p></blockquote>`;
+    if (block.type === "list") { const items = Array.isArray(data.items) ? data.items as Array<string | { content?: string }> : []; const tag = data.style === "ordered" ? "ol" : "ul"; return `<${tag}>${items.map((item) => `<li><p>${typeof item === "string" ? item : item.content ?? ""}</p></li>`).join("")}</${tag}>`; }
+    if (block.type === "image") { const file = data.file as { url?: string } | undefined; const src = safeHref(file?.url ?? ""); return src ? `<img src="${esc(src)}" alt="${esc(String(data.caption ?? ""))}">` : ""; }
+    if (block.type === "code") return `<pre><code>${esc(String(data.code ?? text))}</code></pre>`;
+    if (block.type === "delimiter") return "<hr>";
+    if (text) return `<p>${text}</p>`;
+    return "";
+  }).join("") || "<p></p>";
+}
+function textOf(node: JSONContent): string { if (node.type === "text") return node.text ?? ""; return (node.content ?? []).map(textOf).join(""); }
+function inlineHTML(node: JSONContent): string {
+  if (node.type === "hardBreak") return "<br>";
+  let html = node.type === "text" ? esc(node.text ?? "") : (node.content ?? []).map(inlineHTML).join("");
+  for (const mark of node.marks ?? []) {
+    if (mark.type === "bold") html = `<strong>${html}</strong>`;
+    else if (mark.type === "italic") html = `<em>${html}</em>`;
+    else if (mark.type === "strike") html = `<s>${html}</s>`;
+    else if (mark.type === "underline") html = `<u>${html}</u>`;
+    else if (mark.type === "code") html = `<code>${html}</code>`;
+    else if (mark.type === "link") { const href = safeHref(String(mark.attrs?.href ?? "")); if (href) html = `<a href="${esc(href)}">${html}</a>`; }
+  }
+  return html;
+}
+function blockHTML(node: JSONContent): string {
+  if (node.type === "paragraph") return (node.content ?? []).map(inlineHTML).join("");
+  return (node.content ?? []).map((child) => child.type === "paragraph" ? (child.content ?? []).map(inlineHTML).join("") : blockHTML(child)).join("");
+}
+export function toEditorJS(document: JSONContent | null) {
+  const blocks = (document?.content ?? []).map((node, index) => {
+    const id = `block-${index + 1}`;
+    if (node.type === "paragraph") return { id, type: "paragraph", data: { text: blockHTML(node) } };
+    if (node.type === "heading") return { id, type: "header", data: { text: blockHTML(node), level: Math.min(3, Math.max(1, Number(node.attrs?.level) || 2)) } };
+    if (node.type === "blockquote") return { id, type: "quote", data: { text: blockHTML(node), caption: "", alignment: "left" } };
+    if (node.type === "bulletList" || node.type === "orderedList") return { id, type: "list", data: { style: node.type === "orderedList" ? "ordered" : "unordered", items: (node.content ?? []).map((item) => blockHTML(item)) } };
+    if (node.type === "image") { const src = safeHref(String(node.attrs?.src ?? "")); return src ? { id, type: "image", data: { file: { url: src }, caption: String(node.attrs?.alt ?? ""), withBorder: false, withBackground: false, stretched: false } } : null; }
+    if (node.type === "codeBlock") return { id, type: "code", data: { code: textOf(node) } };
+    if (node.type === "horizontalRule") return { id, type: "delimiter", data: {} };
+    return { id, type: "paragraph", data: { text: esc(textOf(node)) } };
+  }).filter(Boolean);
+  return { time: Date.now(), version: "2.30.0", blocks };
+}
+
+export default function RichEditor({ initialBlocks, onChange }: { initialBlocks: Array<Record<string, unknown>>; onChange: (content: JSONContent) => void }) {
+  const [error, setError] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
+  const editor = useEditor({
+    extensions: [StarterKit.configure({ heading: { levels: [1, 2, 3] }, link: { openOnClick: false, HTMLAttributes: { rel: "noopener noreferrer nofollow", target: "_blank" } } }), Image.configure({ allowBase64: false, HTMLAttributes: { class: "rich-image" } }), Placeholder.configure({ placeholder: "Let the first paragraph be enough…" })],
+    content: legacyBlocksToHTML(initialBlocks),
+    immediatelyRender: false,
+    onCreate: ({ editor: instance }) => onChange(instance.getJSON()),
+    onUpdate: ({ editor: instance }) => onChange(instance.getJSON()),
+  });
+  const imageFromURL = () => {
+    const source = window.prompt("Paste an image URL (https://…)"); if (!source) return;
+    const url = safeHref(source.trim()); if (!url.startsWith("https://")) { setError("Use a valid https image URL."); return; }
+    editor?.chain().focus().setImage({ src: url }).run(); setError("");
+  };
+  const uploadImage = async (file?: File) => {
+    if (!file || !editor) return; setError("");
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 10 * 1024 * 1024) { setError("Choose a JPEG, PNG or WebP image under 10 MB."); return; }
+    const form = new FormData(); form.set("image", file);
+    try { const response = await fetch("/api/v1/editor", { method: "POST", body: form }); const result = await response.json(); if (!response.ok || !result.file?.url) throw new Error(result.error || "Image upload is not available yet."); editor.chain().focus().setImage({ src: result.file.url, alt: file.name }).run(); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Image upload failed."); }
+  };
+  const button = (label: string, title: string, action: () => void, active = false) => <button type="button" key={label} title={title} aria-label={title} aria-pressed={active} onClick={action} disabled={!editor} className={`h-8 min-w-8 rounded px-2 text-xs font-semibold transition-colors hover:bg-[#e8ede6] disabled:opacity-40 ${active ? "bg-[#e5ece4] text-[var(--moss)]" : "text-[#536056]"}`}>{label}</button>;
+  const addLink = () => {
+    if (!editor) return;
+    const existing = editor.getAttributes("link").href as string | undefined;
+    const input = window.prompt("Enter a web address", existing ?? "https://"); if (input === null) return;
+    const href = safeHref(input.trim()); if (!href) { setError("Use a valid http, https or mailto link."); return; }
+    editor.chain().focus().extendMarkRange("link").setLink({ href }).run(); setError("");
+  };
+  if (!editor) return <div className="writing-surface min-h-[380px] rounded-md border border-[#dedfd8] bg-[#fffefa]" aria-label="Story editor"/>;
+  return <section className="writing-surface overflow-hidden rounded-md border border-[#dedfd8] bg-[#fffefa]" aria-label="Story editor">
+    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-1 border-b border-[#e4e4dc] bg-[#fbfaf6] p-2">
+      {button("B", "Bold", () => editor.chain().focus().toggleBold().run(), editor.isActive("bold"))}
+      {button("I", "Italic", () => editor.chain().focus().toggleItalic().run(), editor.isActive("italic"))}
+      {button("U", "Underline", () => editor.chain().focus().toggleUnderline().run(), editor.isActive("underline"))}
+      {button("S", "Strikethrough", () => editor.chain().focus().toggleStrike().run(), editor.isActive("strike"))}
+      <span className="mx-1 h-5 w-px bg-[#dedfd8]"/>
+      {button("H1", "Large heading", () => editor.chain().focus().toggleHeading({ level: 1 }).run(), editor.isActive("heading", { level: 1 }))}
+      {button("H2", "Section heading", () => editor.chain().focus().toggleHeading({ level: 2 }).run(), editor.isActive("heading", { level: 2 }))}
+      {button("¶", "Paragraph", () => editor.chain().focus().setParagraph().run(), editor.isActive("paragraph"))}
+      {button("• List", "Bulleted list", () => editor.chain().focus().toggleBulletList().run(), editor.isActive("bulletList"))}
+      {button("1. List", "Numbered list", () => editor.chain().focus().toggleOrderedList().run(), editor.isActive("orderedList"))}
+      {button("❝", "Quote", () => editor.chain().focus().toggleBlockquote().run(), editor.isActive("blockquote"))}
+      {button("</>", "Code block", () => editor.chain().focus().toggleCodeBlock().run(), editor.isActive("codeBlock"))}
+      {button("↗ Link", "Add or edit a link", addLink, editor.isActive("link"))}
+      {button("Image", "Insert image from a URL", imageFromURL)}
+      {button("Upload", "Upload an image", () => fileRef.current?.click())}
+      {button("↶", "Undo", () => editor.chain().focus().undo().run())}
+      {button("↷", "Redo", () => editor.chain().focus().redo().run())}
+      <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(event) => { void uploadImage(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }}/>
+    </div>
+    <EditorContent editor={editor} className="tiptap-content min-h-[340px] px-5 py-4 sm:px-8 sm:py-6"/>
+    <div className="flex items-center justify-between border-t border-[#e4e4dc] px-4 py-2 text-[10px] text-[#858d84]"><span>Write in your own rhythm. Formatting stays with your story.</span><span>{editor.getText().trim().split(/\s+/).filter(Boolean).length} words</span></div>
+    {error && <p role="alert" className="border-t border-[#f0d7d1] bg-[#fcf0ed] px-4 py-2 text-xs text-[#a34534]">{error}</p>}
+  </section>;
+}
