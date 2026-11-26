@@ -1,1 +1,5 @@
-export default function Loading() { return <main className="shell py-16"><div className="eyebrow">Inkwell</div><div className="serif mt-3 text-3xl text-[#8a9188]">A page is turning…</div><div className="mt-8 h-px w-full animate-pulse bg-[#e1e3dc]"/></main>; }
+import PageSkeleton from "@/components/PageSkeleton";
+
+export default function Loading() {
+  return <PageSkeleton/>;
+}

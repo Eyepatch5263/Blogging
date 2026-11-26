@@ -21,7 +21,7 @@ Three plausible directions and low-tail style-selection weights: a quiet literar
 
 - **Design Movement:** Contemporary editorial publishing, using the calm hierarchy of a literary journal rather than a generic SaaS dashboard.
 - **Core Principles:** Reading-first type hierarchy; generous but purposeful whitespace; clear navigation and category context; strong contrast and visible focus states.
-- **Color Philosophy:** Warm chalk and pale stone grounds long reading sessions; deep ink keeps typography confident; restrained evergreen marks the brand without loud gradients.
+- **Color Philosophy:** Warm chalk and pale stone ground the light theme; a charcoal reading room and soft linen text form its dark counterpart. Deep ink or warm ivory keeps typography confident, while evergreen and a restrained warm highlight mark the brand without loud gradients.
 - **Layout Paradigm:** An asymmetrical editorial desk: compact masthead and navigation, a broad featured-story rail, a narrow latest/trending column, and a category index that can move beneath the lead story on small screens.
 - **Signature Elements:** A small evergreen open-page glyph in the wordmark; fine hairline dividers and numbered story metadata; article covers treated as quiet photographic windows, not decorative tiles.
 - **Interaction Philosophy:** Controls feel immediate and legible; search and category changes are reversible; save/like states are explicit; forms explain validation close to the field.
@@ -34,7 +34,11 @@ Three plausible directions and low-tail style-selection weights: a quiet literar
 
 ## Stack and constraints
 
-Next.js App Router, React, TypeScript, Node.js route handlers, Auth.js, existing MongoDB/Mongoose collections, Tailwind CSS, Framer Motion, and RuneIcons React. Use Wensity or React Bits as a source of restrained interaction patterns where a fit exists, rather than importing effects that conflict with the reading-first direction. Existing Cloudinary article/profile image URLs remain supported; upload credentials are runtime-only. Do not use the committed credential files or expose their contents. Use `/home/ubuntu/inkwell` as the managed Webdev project and keep its managed `origin` as canonical; the original GitHub repository is a separate source repository and any update will be delivered as an isolated branch if transport is available.
+Next.js App Router, React, TypeScript, Node.js route handlers, Auth.js, existing MongoDB/Mongoose collections, Tailwind CSS, Framer Motion, and RuneIcons React. Use Wensity or React Bits as a source of restrained interaction patterns where a fit exists, rather than importing effects that conflict with the reading-first direction. Existing Cloudinary article/profile image URLs remain supported; upload credentials are runtime-only. Do not use committed credential files or expose their contents. For the current requested design refinement, work directly in the repository explicitly supplied by the user, `Eyepatch5263/Blogging`, preserving its existing routes and runtime.
+
+## Current request — responsive editorial refinement
+
+Refine the existing visual system instead of replacing the product: preserve the independent literary-journal feel, but improve hierarchy, spacing, color contrast, responsive behavior and empty/loading states across the landing page, story feed, reading view, author/search pages, authentication, dashboard and editor. Use the supplied portfolio and Anima sites as references for clear editorial framing, purposeful metadata, calm contrast and artwork-led presentation. Keep the warm paper, ink and evergreen palette, with a restrained warm highlight for small details. Provide both polished light and dark palettes, respect the system preference before the reader chooses, and persist an explicit theme selection. Use Framer Motion for purposeful entrance, category, menu and skeleton transitions; honor reduced-motion preferences and avoid perpetual decorative motion. Reuse the existing font stack, component architecture and accessible RuneIcons rather than adding unnecessary UI libraries. Fix mobile overflow and touch-target issues, especially in navigation, story controls, editor toolbar and sticky editor actions. Keep all text and content behavior intact and do not change API or database semantics.
 
 ## Implementation references
 

@@ -77,7 +77,7 @@ export default function RichEditor({ initialBlocks, onChange }: { initialBlocks:
     try { const response = await fetch("/api/v1/editor", { method: "POST", body: form }); const result = await response.json(); if (!response.ok || !result.file?.url) throw new Error(result.error || "Image upload is not available yet."); editor.chain().focus().setImage({ src: result.file.url, alt: file.name }).run(); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Image upload failed."); }
   };
-  const button = (label: string, title: string, action: () => void, active = false) => <button type="button" key={label} title={title} aria-label={title} aria-pressed={active} onClick={action} disabled={!editor} className={`h-8 min-w-8 rounded px-2 text-xs font-semibold transition-colors hover:bg-[#e8ede6] disabled:opacity-40 ${active ? "bg-[#e5ece4] text-[var(--moss)]" : "text-[#536056]"}`}>{label}</button>;
+  const button = (label: string, title: string, action: () => void, active = false) => <button type="button" key={label} title={title} aria-label={title} aria-pressed={active} onClick={action} disabled={!editor} className={`min-h-10 min-w-10 shrink-0 rounded px-2 text-xs font-semibold transition-colors hover:bg-[var(--moss-soft)] disabled:opacity-40 sm:h-8 sm:min-h-8 sm:min-w-8 ${active ? "bg-[var(--moss-soft)] text-[var(--moss)]" : "text-[var(--ink-soft)]"}`}>{label}</button>;
   const addLink = () => {
     if (!editor) return;
     const existing = editor.getAttributes("link").href as string | undefined;
@@ -85,14 +85,14 @@ export default function RichEditor({ initialBlocks, onChange }: { initialBlocks:
     const href = safeHref(input.trim()); if (!href) { setError("Use a valid http, https or mailto link."); return; }
     editor.chain().focus().extendMarkRange("link").setLink({ href }).run(); setError("");
   };
-  if (!editor) return <div className="writing-surface min-h-[380px] rounded-md border border-[#dedfd8] bg-[#fffefa]" aria-label="Story editor"/>;
-  return <section className="writing-surface overflow-hidden rounded-md border border-[#dedfd8] bg-[#fffefa]" aria-label="Story editor">
-    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-1 border-b border-[#e4e4dc] bg-[#fbfaf6] p-2">
+  if (!editor) return <div className="writing-surface min-h-[380px] rounded-md border border-[var(--border-strong)] bg-[var(--surface)]" aria-label="Story editor"/>;
+  return <section className="writing-surface overflow-hidden rounded-md border border-[var(--border-strong)] bg-[var(--surface)]" aria-label="Story editor">
+    <div className="sticky top-[72px] z-10 flex flex-nowrap items-center gap-1 overflow-x-auto border-b border-[var(--line)] bg-[var(--surface)] p-2 [scrollbar-width:thin] sm:flex-wrap sm:overflow-visible">
       {button("B", "Bold", () => editor.chain().focus().toggleBold().run(), editor.isActive("bold"))}
       {button("I", "Italic", () => editor.chain().focus().toggleItalic().run(), editor.isActive("italic"))}
       {button("U", "Underline", () => editor.chain().focus().toggleUnderline().run(), editor.isActive("underline"))}
       {button("S", "Strikethrough", () => editor.chain().focus().toggleStrike().run(), editor.isActive("strike"))}
-      <span className="mx-1 h-5 w-px bg-[#dedfd8]"/>
+      <span className="mx-1 h-5 w-px bg-[var(--border-strong)]"/>
       {button("H1", "Large heading", () => editor.chain().focus().toggleHeading({ level: 1 }).run(), editor.isActive("heading", { level: 1 }))}
       {button("H2", "Section heading", () => editor.chain().focus().toggleHeading({ level: 2 }).run(), editor.isActive("heading", { level: 2 }))}
       {button("¶", "Paragraph", () => editor.chain().focus().setParagraph().run(), editor.isActive("paragraph"))}
@@ -108,7 +108,7 @@ export default function RichEditor({ initialBlocks, onChange }: { initialBlocks:
       <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(event) => { void uploadImage(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }}/>
     </div>
     <EditorContent editor={editor} className="tiptap-content min-h-[340px] px-5 py-4 sm:px-8 sm:py-6"/>
-    <div className="flex items-center justify-between border-t border-[#e4e4dc] px-4 py-2 text-[10px] text-[#858d84]"><span>Write in your own rhythm. Formatting stays with your story.</span><span>{editor.getText().trim().split(/\s+/).filter(Boolean).length} words</span></div>
-    {error && <p role="alert" className="border-t border-[#f0d7d1] bg-[#fcf0ed] px-4 py-2 text-xs text-[#a34534]">{error}</p>}
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-[var(--line)] px-4 py-2 text-[10px] text-[var(--text-tertiary)]"><span>Write in your own rhythm. Formatting stays with your story.</span><span className="shrink-0">{editor.getText().trim().split(/\s+/).filter(Boolean).length} words</span></div>
+    {error && <p role="alert" className="border-t border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-2 text-xs text-[var(--danger)]">{error}</p>}
   </section>;
 }

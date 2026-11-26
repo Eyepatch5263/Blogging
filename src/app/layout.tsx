@@ -10,6 +10,11 @@ export const metadata: Metadata = {
   icons: { icon: "/inkwell-mark.svg" },
 };
 
+const themeInit = `try{var saved=localStorage.getItem("inkwell-theme");var dark=window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.dataset.theme=saved==="light"||saved==="dark"?saved:(dark?"dark":"light")}catch(e){document.documentElement.dataset.theme="light"}`;
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body><Providers><Header />{children}</Providers></body></html>;
+  return <html lang="en" suppressHydrationWarning>
+    <head><script dangerouslySetInnerHTML={{ __html: themeInit }}/></head>
+    <body><Providers><Header/>{children}</Providers></body>
+  </html>;
 }
