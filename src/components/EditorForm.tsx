@@ -28,9 +28,12 @@ export default function EditorForm({ story }: { story?: Story }) {
   const [editingLocked, setEditingLocked] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [coverUploading, setCoverUploading] = useState(false);
+  const [coverError, setCoverError] = useState("");
   const revision = useRef(0);
   const failedRevision = useRef<number | null>(null);
   const savingRef = useRef(false);
+  const coverFileRef = useRef<HTMLInputElement>(null);
   const autosaveEnabled = !story || story.draft !== false;
   const words = editorText(content).trim().split(/\s+/u).filter(Boolean).length;
   const minutes = estimateReadingMinutes(words);
@@ -40,6 +43,31 @@ export default function EditorForm({ story }: { story?: Story }) {
     setDirty(true);
     setError("");
     setMessage("");
+  };
+
+  const uploadCover = async (file?: File) => {
+    setCoverError("");
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 10 * 1024 * 1024) {
+      setCoverError("Choose a JPEG, PNG or WebP image under 10 MB.");
+      return;
+    }
+    setCoverUploading(true);
+    const form = new FormData();
+    form.set("cover", file);
+    try {
+      const response = await fetch("/api/v1/cover-image", { method: "POST", body: form });
+      const result = await response.json();
+      if (!response.ok || typeof result.url !== "string" || !result.url.startsWith("https://")) {
+        throw new Error(result.error || "Cover image upload is not available yet.");
+      }
+      setBanner(result.url);
+      markDirty();
+    } catch (cause) {
+      setCoverError(cause instanceof Error ? cause.message : "Cover image upload failed.");
+    } finally {
+      setCoverUploading(false);
+    }
   };
 
   const save = async (draft: boolean, automatic = false) => {
@@ -105,7 +133,9 @@ export default function EditorForm({ story }: { story?: Story }) {
     return () => window.clearTimeout(timer);
   }, [autosaveEnabled, dirty, saving, title, des, banner, tagText, content, error, storyId]);
 
-  const saveStatus = saving
+  const saveStatus = coverUploading
+    ? "Uploading cover image…"
+    : saving
     ? "Saving…"
     : error
       ? "Not saved · your writing is still here"
@@ -122,8 +152,8 @@ export default function EditorForm({ story }: { story?: Story }) {
         <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex">
           {story && !story.draft
             ? <Link href={`/blog/${encodeURIComponent(story.blog_id)}`} target="_blank" rel="noreferrer" className="btn-outline min-w-0 !min-h-[40px] !px-3"><Eye size={14}/> View story</Link>
-            : <button type="button" onClick={() => void save(true)} disabled={saving || !title.trim()} className="btn-outline min-w-0 !min-h-[40px] !px-3"><Eye size={14}/> Save draft</button>}
-          <button type="button" onClick={() => void save(false)} disabled={saving || !title.trim()} className="btn-primary min-w-0 !min-h-[40px] !px-3"><Send size={14}/> {story && !story.draft ? "Publish changes" : "Publish"}</button>
+            : <button type="button" onClick={() => void save(true)} disabled={saving || coverUploading || !title.trim()} className="btn-outline min-w-0 !min-h-[40px] !px-3"><Eye size={14}/> Save draft</button>}
+          <button type="button" onClick={() => void save(false)} disabled={saving || coverUploading || !title.trim()} className="btn-primary min-w-0 !min-h-[40px] !px-3"><Send size={14}/> {story && !story.draft ? "Publish changes" : "Publish"}</button>
         </div>
       </div>
     </header>
@@ -145,7 +175,18 @@ export default function EditorForm({ story }: { story?: Story }) {
       </div>
 
       <div className="grid min-w-0 gap-5 border-y border-[var(--line)] py-5 sm:grid-cols-2 sm:gap-6">
-        <label className="grid min-w-0 content-start gap-2 text-[12px] font-semibold text-[var(--ink-soft)]">Cover image URL <span className="font-normal text-[var(--muted)]">Optional · skip for a text-only story</span><input className="field min-w-0" value={banner} onChange={(event) => { setBanner(event.target.value); markDirty(); }} readOnly={editingLocked} type="url" placeholder="https://…"/></label>
+        <div className="grid min-w-0 content-start gap-2 text-[12px] font-semibold text-[var(--ink-soft)]">
+          <span>Cover image</span>
+          <span className="font-normal text-[var(--muted)]">Optional · upload from your device, or skip for a text-only story</span>
+          <input ref={coverFileRef} type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a cover image file" className="sr-only" disabled={editingLocked || coverUploading} onChange={(event) => { void uploadCover(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }}/>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <button type="button" onClick={() => coverFileRef.current?.click()} disabled={editingLocked || coverUploading} className="btn-outline !min-h-[40px] !px-3">{coverUploading ? "Uploading…" : banner ? "Replace cover image" : "Upload cover image"}</button>
+            {banner && <button type="button" onClick={() => { setBanner(""); setCoverError(""); markDirty(); }} disabled={editingLocked || coverUploading} className="min-h-[40px] rounded-[6px] px-3 text-[12px] font-medium text-[var(--muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--ink)] disabled:opacity-50">Remove</button>}
+          </div>
+          {coverUploading && <p role="status" className="text-[11px] text-[var(--muted)]">Uploading your cover image to Cloudinary…</p>}
+          {coverError && <p role="alert" className="text-[11px] text-[var(--danger)]">{coverError}</p>}
+          {banner && <figure className="mt-1 min-w-0 overflow-hidden rounded-[8px] border border-[var(--line)] bg-[var(--surface-muted)]"><img src={banner} alt="Cover image preview" className="aspect-[1.8] w-full object-cover"/><figcaption className="truncate px-3 py-2 text-[10px] font-normal text-[var(--muted)]">Uploaded cover image</figcaption></figure>}
+        </div>
         <label className="grid min-w-0 content-start gap-2 text-[12px] font-semibold text-[var(--ink-soft)]">Topics <span className="font-normal text-[var(--muted)]">Add at least one to publish · separate with commas</span><input className="field min-w-0" value={tagText} onChange={(event) => { setTagText(event.target.value); markDirty(); }} readOnly={editingLocked} placeholder="culture, ideas, notes"/></label>
       </div>
 

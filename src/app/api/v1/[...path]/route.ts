@@ -34,6 +34,22 @@ function fail(error: unknown) {
   const message = status === 500 ? "Something went wrong. Please try again." : (error as Error).message;
   return response({ error: message }, status);
 }
+async function uploadCloudinaryImage(file: File, folder: "inkwell/stories" | "inkwell/covers") {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024) {
+    throw Object.assign(new Error("Choose a JPEG, PNG or WebP image under 10 MB"), { status: 400 });
+  }
+  const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = process.env;
+  if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
+    throw Object.assign(new Error("Image uploads are not configured yet"), { status: 503 });
+  }
+  cloudinary.config({ cloud_name: CLOUDINARY_CLOUD_NAME, api_key: CLOUDINARY_API_KEY, api_secret: CLOUDINARY_API_SECRET, secure: true });
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const upload = await new Promise<{ secure_url: string }>((resolve, reject) => cloudinary.uploader.upload_stream(
+    { folder, resource_type: "image", format: "webp" },
+    (error, result) => error || !result ? reject(error ?? new Error("Upload failed")) : resolve(result),
+  ).end(buffer));
+  return upload.secure_url;
+}
 async function uniqueUsername(email: string) {
   const base = email.split("@")[0]!.replace(/[^a-z0-9_]/gi, "").slice(0, 20).toLowerCase() || "writer";
   let candidate = base;
@@ -264,18 +280,14 @@ async function handle(method: string, path: string, request: Request) {
     await Notification.updateMany({ notification_for: user._id, seen: false }, { $set: { seen: true } });
     return response({ notifications });
   }
-  if (method === "POST" && path === "editor") {
+  if (method === "POST" && (path === "editor" || path === "cover-image")) {
     const user = await requireUser();
     void user;
     const form = await request.formData();
-    const file = form.get("image");
-    if (!(file instanceof File) || !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024) return response({ error: "Choose a JPEG, PNG or WebP image under 10 MB" }, 400);
-    const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = process.env;
-    if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) return response({ error: "Image uploads are not configured yet" }, 503);
-    cloudinary.config({ cloud_name: CLOUDINARY_CLOUD_NAME, api_key: CLOUDINARY_API_KEY, api_secret: CLOUDINARY_API_SECRET, secure: true });
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const upload = await new Promise<{ secure_url: string }>((resolve, reject) => cloudinary.uploader.upload_stream({ folder: "inkwell/stories", resource_type: "image", format: "webp" }, (error, result) => error || !result ? reject(error ?? new Error("Upload failed")) : resolve(result)).end(buffer));
-    return response({ success: 1, file: { url: upload.secure_url } }, 201);
+    const file = form.get(path === "editor" ? "image" : "cover");
+    if (!(file instanceof File)) return response({ error: "Choose a JPEG, PNG or WebP image under 10 MB" }, 400);
+    const url = await uploadCloudinaryImage(file, path === "editor" ? "inkwell/stories" : "inkwell/covers");
+    return path === "editor" ? response({ success: 1, file: { url } }, 201) : response({ url }, 201);
   }
   return response({ error: "API route not found" }, 404);
 }
