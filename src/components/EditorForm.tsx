@@ -53,15 +53,30 @@ export default function EditorForm({ story }: { story?: Story }) {
       return;
     }
     setCoverUploading(true);
-    const form = new FormData();
-    form.set("cover", file);
     try {
-      const response = await fetch("/api/v1/cover-image", { method: "POST", body: form });
-      const result = await response.json();
-      if (!response.ok || typeof result.url !== "string" || !result.url.startsWith("https://")) {
-        throw new Error(result.error || "Cover image upload is not available yet.");
+      const signatureResponse = await fetch("/api/v1/cover-image-signature", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const signedUpload = await signatureResponse.json();
+      if (!signatureResponse.ok || typeof signedUpload.cloudName !== "string" || typeof signedUpload.apiKey !== "string" || typeof signedUpload.signature !== "string" || typeof signedUpload.timestamp !== "number" || typeof signedUpload.folder !== "string" || typeof signedUpload.publicId !== "string" || typeof signedUpload.format !== "string") {
+        throw new Error(signedUpload.error || "Could not prepare the cover image upload.");
       }
-      setBanner(result.url);
+      const form = new FormData();
+      form.set("file", file);
+      form.set("api_key", signedUpload.apiKey);
+      form.set("timestamp", String(signedUpload.timestamp));
+      form.set("folder", signedUpload.folder);
+      form.set("public_id", signedUpload.publicId);
+      form.set("format", signedUpload.format);
+      form.set("signature", signedUpload.signature);
+      const uploadResponse = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(signedUpload.cloudName)}/image/upload`, { method: "POST", body: form });
+      const result = await uploadResponse.json();
+      if (!uploadResponse.ok || typeof result.secure_url !== "string" || !result.secure_url.startsWith("https://")) {
+        throw new Error(result.error?.message || "Cloudinary could not upload the cover image.");
+      }
+      setBanner(result.secure_url);
       markDirty();
     } catch (cause) {
       setCoverError(cause instanceof Error ? cause.message : "Cover image upload failed.");

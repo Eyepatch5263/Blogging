@@ -42,7 +42,7 @@ Redesign the complete visual experience—not only its colors—as a premium, co
 
 ## Current request — device-uploaded cover images
 
-Replace the editor's cover-image URL text field with a device file picker, upload selected JPEG/PNG/WebP files to an authenticated Cloudinary cover folder, and return the secure Cloudinary URL. Keep the cover optional; show upload progress, errors, a preview, and a way to remove or replace it. Save the returned URL in the existing MongoDB `banner` field through the existing draft/save/publish flow. Keep rendering sourced from persisted `banner` values: existing page queries already select that field, and `StoryCard`/`StoryReader` already render it. Preserve the separate inline-story image upload behavior.
+Replace the editor's cover-image URL text field with a device file picker. Request a short-lived upload signature from an authenticated API route, then send the image directly from the browser to the Cloudinary cover folder so Vercel does not proxy the file body. Keep the API secret server-side. Keep the cover optional; show upload progress, errors, a preview, and a way to remove or replace it. Save the returned secure URL in the existing MongoDB `banner` field through the existing draft/save/publish flow. Keep rendering sourced from persisted `banner` values: existing page queries already select that field, and `StoryCard`/`StoryReader` already render it. Preserve the separate inline-story image upload behavior.
 
 ## Implementation references
 
