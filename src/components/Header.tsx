@@ -31,7 +31,7 @@ export default function Header() {
   return <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--paper)]">
     <div className="shell flex min-h-[68px] items-center gap-4 sm:gap-7">
       <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="Inkwell home" onClick={closeMenu}>
-        <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[var(--terracotta)] text-[var(--paper)]"><BookBookmark size={18}/></span>
+        <span className="flex h-9 w-9 items-center justify-center rounded-[8px] bg-[var(--terracotta-fill)] text-[var(--button-foreground)]"><BookBookmark size={18}/></span>
         <span className="serif text-[24px] font-semibold tracking-[-.04em]">inkwell</span>
       </Link>
       <nav className="hidden items-center gap-5 text-[13px] md:flex" aria-label="Main navigation">
@@ -41,7 +41,7 @@ export default function Header() {
       <form onSubmit={submitSearch} role="search" className="ml-auto hidden h-10 min-w-0 items-center gap-2 rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3.5 md:flex md:w-[min(220px,24vw)] lg:w-[min(300px,30vw)]">
         <span className="text-[var(--muted)]"><Search size={16}/></span>
         <input aria-label="Search stories and writers" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search stories, writers…" className="min-w-0 flex-1 bg-transparent text-[12px] outline-none placeholder:text-[var(--text-tertiary)]"/>
-        <button type="submit" aria-label="Submit search" className="icon-wrap rounded p-1 text-[var(--muted)] transition-colors hover:text-[var(--terracotta)]"><ArrowRight size={16}/></button>
+        <button type="submit" aria-label="Submit search" className="icon-wrap min-h-9 min-w-9 rounded text-[var(--muted)] transition-colors hover:text-[var(--terracotta)]"><ArrowRight size={16}/></button>
       </form>
       <div className="hidden items-center gap-3 md:flex">
         <ThemeToggle/>

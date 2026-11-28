@@ -8,8 +8,8 @@ const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-playfa
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Inkwell — A little space for good words", template: "%s | Inkwell" },
-  description: "A little space for good words, thoughtful stories and generous writers.",
+  title: { default: "Inkwell — Stories worth your time", template: "%s | Inkwell" },
+  description: "A little room to think. Ideas that stay with you, perspectives that make you think, and stories written by people who have something to say.",
   applicationName: "Inkwell",
   icons: { icon: "/inkwell-mark.svg" },
 };

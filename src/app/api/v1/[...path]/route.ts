@@ -129,7 +129,7 @@ async function handle(method: string, path: string, request: Request) {
     else if (input.author) return response({ blogs: [] });
     if (input.eliminate_blog) criteria.blog_id = { $ne: String(input.eliminate_blog).slice(0, 120) };
     const limit = Math.min(12, Math.max(1, Number(input.limit) || 5));
-    const blogs = await Blog.find(criteria).populate("author", authorSelect).sort({ publishedAt: -1 }).select("blog_id title des banner activity tags publishedAt content").skip((page - 1) * limit).limit(limit).lean();
+    const blogs = await Blog.find(criteria).populate("author", authorSelect).sort(input.sort === "popular" ? { "activity.total_reads": -1, "activity.total_likes": -1, publishedAt: -1 } : { publishedAt: -1 }).select("blog_id title des banner activity tags publishedAt content").skip((page - 1) * limit).limit(limit).lean();
     return response({ blogs: blogs.map(sanitizeBlogPayload) });
   }
   if (method === "POST" && (path === "all-latest-blog-count" || path === "search-blog-count")) {

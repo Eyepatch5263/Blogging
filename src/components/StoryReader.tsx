@@ -30,7 +30,7 @@ function Block({ block }: { block: Record<string, unknown> }) {
     return <StoryCodeBlock code={diagram.code || text.replace(/<[^>]*>/g, "")} language={data.language ?? data.lang ?? block.language ?? block.lang}/>;
   }
   if (block.type === "delimiter") return <hr className="mx-auto my-8 max-w-[130px] border-0 border-t border-[var(--border-strong)]"/>;
-  return text ? <p className="story-body my-5 text-[16px] leading-[1.8] text-[var(--ink-soft)] sm:text-[17px]" dangerouslySetInnerHTML={{ __html: text }}/> : null;
+  return text ? <p className="story-body my-5 text-[18px] leading-[1.8] text-[var(--ink-soft)] sm:text-[19px]" dangerouslySetInnerHTML={{ __html: text }}/> : null;
 }
 function StoryBlocks({ blocks }: { blocks: Array<Record<string, unknown>> }) {
   const rendered: React.ReactNode[] = [];
@@ -51,6 +51,7 @@ function StoryBlocks({ blocks }: { blocks: Array<Record<string, unknown>> }) {
 export default function StoryReader({ story, relatedStories = [] }: { story: Story & { _id: string }; relatedStories?: Story[] }) {
   const { data: session } = useSession();
   const readingMinutes = Math.max(1, estimateReadingMinutes(countStoryWords(story.content?.blocks)));
+  const [readingProgress, setReadingProgress] = useState(0);
   const [comments, setComments] = useState<CommentItem[]>([]);
   const [draft, setDraft] = useState("");
   const [replyTo, setReplyTo] = useState<string | null>(null);
@@ -58,6 +59,20 @@ export default function StoryReader({ story, relatedStories = [] }: { story: Sto
   const [error, setError] = useState("");
   const source = story.author as { personal_info?: { name?: string; username?: string } } | { name?: string; username?: string } | undefined;
   const author = (source && "personal_info" in source ? source.personal_info : source) as { name?: string; username?: string } | undefined;
+  useEffect(() => {
+    let frame = 0;
+    const updateProgress = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+        setReadingProgress(scrollable > 0 ? Math.min(100, Math.max(0, Math.round((window.scrollY / scrollable) * 100))) : 100);
+      });
+    };
+    updateProgress();
+    window.addEventListener("scroll", updateProgress, { passive: true });
+    window.addEventListener("resize", updateProgress);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener("scroll", updateProgress); window.removeEventListener("resize", updateProgress); };
+  }, [story._id]);
   useEffect(() => {
     let active = true;
     fetch("/api/v1/get-comment", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ blog_id: story._id, skip: 0 }) }).then((response) => response.json()).then(async (rows) => {
@@ -94,7 +109,11 @@ export default function StoryReader({ story, relatedStories = [] }: { story: Sto
   };
   const canRemove = (comment: CommentItem) => Boolean(session?.user?.id && (session.user.id === comment.commented_by?._id || session.user.username === author?.username));
   const commentRow = (comment: CommentItem, parentId?: string) => { const person = comment.commented_by?.personal_info; return <article key={comment._id} className="min-w-0 py-4"><div className="flex min-w-0 items-center gap-2 text-[12px]"><span className="min-w-0 truncate font-semibold text-[var(--ink-soft)]">{person?.name ?? person?.username ?? "Reader"}</span>{comment.commentedAt && <time className="shrink-0 text-[var(--muted)]">{new Date(comment.commentedAt).toLocaleDateString()}</time>}{session?.user && <button type="button" onClick={() => { setReplyTo(comment._id); setError(""); }} className="ml-auto min-h-9 shrink-0 px-2 text-[11px] font-medium text-[var(--terracotta)] hover:underline">Reply</button>}{canRemove(comment) && <button type="button" aria-label="Delete note" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]" onClick={() => void removeComment(comment, parentId)}><Trash2 size={14}/></button>}</div><p className="mt-2 break-words text-[14px] leading-6 text-[var(--ink-soft)]">{comment.comment}</p>{comment.children?.length ? <div className="ml-2 mt-2 min-w-0 border-l border-[var(--line)] pl-3 sm:ml-4 sm:pl-4">{comment.children.map((child) => commentRow(child, comment._id))}</div> : null}</article>; };
-  return <main className="shell pb-16 pt-6 sm:pb-20 sm:pt-8">
+  return <>
+    <div role="progressbar" aria-label="Reading progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={readingProgress} className="fixed inset-x-0 top-0 z-50 h-[2px] bg-transparent">
+      <div aria-hidden="true" className="h-full origin-left bg-[var(--terracotta)] transition-[transform] duration-150" style={{ transform: `scaleX(${readingProgress / 100})` }}/>
+    </div>
+    <main className="shell pb-16 pt-6 sm:pb-20 sm:pt-8">
     <Link href="/stories" className="inline-flex min-h-10 items-center gap-2 text-[12px] text-[var(--muted)] hover:text-[var(--terracotta)]"><ArrowLeft size={15}/> Back to stories</Link>
     <div className="mx-auto mt-6 max-w-[850px] sm:mt-8"><div className="eyebrow mb-4">{story.tags?.[0] ?? "From the journal"}</div><h1 className="serif break-words text-[clamp(38px,6.4vw,74px)] leading-[1.02] tracking-[-.05em]">{story.title}</h1>
       {story.des && <p className="mt-5 max-w-[690px] text-[16px] leading-7 text-[var(--text-secondary)] sm:text-[17px] sm:leading-8">{story.des}</p>}
@@ -106,5 +125,6 @@ export default function StoryReader({ story, relatedStories = [] }: { story: Sto
       </section>
       {relatedStories.length > 0 && <section className="mx-auto mt-12 max-w-[850px] border-t border-[var(--line)] pt-8 sm:mt-14"><div className="eyebrow">Keep reading</div><h2 className="serif mb-6 mt-2 text-[30px]">Related stories</h2><div className="grid gap-7">{relatedStories.map((related) => <StoryCard key={related.blog_id} story={related}/>)}</div></section>}
     </div>
-  </main>;
+    </main>
+  </>;
 }

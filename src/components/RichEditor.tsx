@@ -5,7 +5,7 @@ import Placeholder from "@tiptap/extension-placeholder";
 import { TableKit } from "@tiptap/extension-table";
 import StarterKit from "@tiptap/starter-kit";
 import { EditorContent, useEditor, useEditorState, type JSONContent } from "@tiptap/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { codeLanguageOptions, normalizeCodeLanguage } from "@/lib/code-highlighting";
 import { extractMermaidBlock } from "@/lib/mermaid-block";
 import { getLegacyPipeTable, getStructuredTable } from "@/lib/story-table";
@@ -77,7 +77,11 @@ export function toEditorJS(document: JSONContent | null) {
 
 export default function RichEditor({ initialBlocks, onChange, onDirtyChange, readOnly = false }: { initialBlocks: Array<Record<string, unknown>>; onChange: (content: JSONContent) => void; onDirtyChange?: () => void; readOnly?: boolean }) {
   const [error, setError] = useState("");
+  const [urlDialog, setUrlDialog] = useState<"link" | "image" | null>(null);
+  const [urlValue, setUrlValue] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const urlInputRef = useRef<HTMLInputElement>(null);
+  const selectionRef = useRef<{ from: number; to: number } | null>(null);
   const editor = useEditor({
     extensions: [StarterKit.configure({ heading: { levels: [1, 2, 3] }, link: { openOnClick: false, HTMLAttributes: { rel: "noopener noreferrer nofollow", target: "_blank" } } }), Image.configure({ allowBase64: false, HTMLAttributes: { class: "rich-image" } }), TableKit.configure({ table: { resizable: true } }), Placeholder.configure({ placeholder: "Let the first paragraph be enough…" })],
     content: legacyBlocksToHTML(initialBlocks),
@@ -94,10 +98,29 @@ export default function RichEditor({ initialBlocks, onChange, onDirtyChange, rea
     else editor.chain().focus().toggleCodeBlock(attributes).run();
   };
   useEffect(() => { editor?.setEditable(!readOnly); }, [editor, readOnly]);
-  const imageFromURL = () => {
-    const source = window.prompt("Paste an image URL (https://…)"); if (!source) return;
-    const url = safeHref(source.trim()); if (!url.startsWith("https://")) { setError("Use a valid https image URL."); return; }
-    editor?.chain().focus().setImage({ src: url }).run(); setError("");
+  useEffect(() => { if (urlDialog) urlInputRef.current?.focus(); }, [urlDialog]);
+  const openUrlDialog = (mode: "link" | "image") => {
+    if (!editor) return;
+    selectionRef.current = { from: editor.state.selection.from, to: editor.state.selection.to };
+    setUrlValue(mode === "link" ? String(editor.getAttributes("link").href ?? "") : "");
+    setError("");
+    setUrlDialog(mode);
+  };
+  const insertFromURL = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!editor || !urlDialog) return;
+    const url = safeHref(urlValue.trim());
+    if (!url || (urlDialog === "image" && !url.startsWith("https://"))) {
+      setError(urlDialog === "image" ? "Use a valid https image URL." : "Use a valid http, https or mailto link.");
+      return;
+    }
+    const chain = editor.chain().focus();
+    if (selectionRef.current) chain.setTextSelection(selectionRef.current);
+    if (urlDialog === "image") chain.setImage({ src: url }).run();
+    else chain.extendMarkRange("link").setLink({ href: url }).run();
+    setUrlDialog(null);
+    setUrlValue("");
+    setError("");
   };
   const uploadImage = async (file?: File) => {
     if (!file || !editor || readOnly) return; setError("");
@@ -107,13 +130,6 @@ export default function RichEditor({ initialBlocks, onChange, onDirtyChange, rea
     catch (cause) { setError(cause instanceof Error ? cause.message : "Image upload failed."); }
   };
   const button = (label: string, title: string, action: () => void, active = false) => <button type="button" key={label} title={title} aria-label={title} aria-pressed={active} onClick={action} disabled={!editor || readOnly} className={`min-h-10 min-w-10 shrink-0 rounded px-2 text-xs font-semibold transition-colors hover:bg-[var(--terracotta-soft)] disabled:opacity-40 sm:h-8 sm:min-h-8 sm:min-w-8 ${active ? "bg-[var(--terracotta-soft)] text-[var(--terracotta)]" : "text-[var(--ink-soft)]"}`}>{label}</button>;
-  const addLink = () => {
-    if (!editor) return;
-    const existing = editor.getAttributes("link").href as string | undefined;
-    const input = window.prompt("Enter a web address", existing ?? "https://"); if (input === null) return;
-    const href = safeHref(input.trim()); if (!href) { setError("Use a valid http, https or mailto link."); return; }
-    editor.chain().focus().extendMarkRange("link").setLink({ href }).run(); setError("");
-  };
   if (!editor) return <div className="writing-surface w-full min-w-0 max-w-full min-h-[380px] rounded-[10px] border border-[var(--border-strong)] bg-[var(--surface)]" aria-label="Story editor"/>;
   return <section className="writing-surface w-full min-w-0 max-w-full rounded-[10px] border border-[var(--border-strong)] bg-[var(--surface)]" aria-label="Story editor">
     <div role="toolbar" aria-label="Story formatting" className="sticky top-[72px] z-10 flex flex-wrap items-center gap-1.5 border-b border-[var(--line)] bg-[var(--surface)] p-2.5">
@@ -143,13 +159,20 @@ export default function RichEditor({ initialBlocks, onChange, onDirtyChange, rea
           {codeLanguageOptions.map((language) => <option key={language.value || "auto"} value={language.value}>{language.label}</option>)}
         </select>
       </label>
-      {button("↗ Link", "Add or edit a link", addLink, editor.isActive("link"))}
-      {button("Image", "Insert image from a URL", imageFromURL)}
+      {button("↗ Link", "Add or edit a link", () => openUrlDialog("link"), editor.isActive("link"))}
+      {button("Image", "Insert image from a URL", () => openUrlDialog("image"))}
       {button("Upload", "Upload an image", () => fileRef.current?.click())}
       {button("↶", "Undo", () => editor.chain().focus().undo().run())}
       {button("↷", "Redo", () => editor.chain().focus().redo().run())}
       <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(event) => { void uploadImage(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }}/>
     </div>
+    {urlDialog && <form onSubmit={insertFromURL} className="flex flex-wrap items-end gap-3 border-b border-[var(--line)] bg-[var(--surface-muted)] px-4 py-3" aria-label={urlDialog === "link" ? "Insert or edit a link" : "Insert image from URL"}>
+      <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs font-medium text-[var(--ink-soft)]" htmlFor="editor-url-input">{urlDialog === "link" ? "Web address" : "Image URL (HTTPS)"}
+        <input ref={urlInputRef} id="editor-url-input" type="text" inputMode="url" autoComplete="url" value={urlValue} onChange={(event) => setUrlValue(event.target.value)} placeholder={urlDialog === "link" ? "https://example.com or mailto:hello@example.com" : "https://example.com/image.jpg"} className="min-h-10 w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]" required/>
+      </label>
+      <button type="button" onClick={() => { setUrlDialog(null); setError(""); }} className="min-h-10 rounded-md border border-[var(--border-strong)] px-3 text-xs font-semibold text-[var(--ink-soft)] hover:bg-[var(--surface)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">Cancel</button>
+      <button type="submit" className="min-h-10 rounded-md bg-[var(--terracotta-fill)] px-3 text-xs font-semibold text-[var(--button-foreground)] hover:bg-[var(--terracotta-fill-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{urlDialog === "link" ? "Insert link" : "Insert image"}</button>
+    </form>}
     <EditorContent editor={editor} className="tiptap-content w-full min-w-0 max-w-full min-h-[340px] px-3 py-4 sm:px-8 sm:py-6"/>
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-[var(--line)] px-4 py-2 text-[10px] text-[var(--text-tertiary)]"><span className="min-w-0">A clear page for whatever you have to say.</span></div>
     {error && <p role="alert" className="border-t border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-2 text-xs text-[var(--danger)]">{error}</p>}

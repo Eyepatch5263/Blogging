@@ -90,16 +90,16 @@ export default function MermaidDiagram({ source }: { source: string }) {
   }, [diagramId, invalidSource, source]);
 
   return (
-    <figure className="my-7 overflow-hidden rounded-md border border-[#e1e5dd] bg-[#fbfcf9]">
-      <div className="border-b border-[#e7eae4] px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#788278]">
+    <figure className="my-7 overflow-hidden rounded-md border border-[var(--line)] bg-[var(--surface)]">
+      <div className="border-b border-[var(--line)] px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
         Diagram
       </div>
       {currentState.kind === "loading" && (
-        <div role="status" className="px-4 py-8 text-center text-sm text-[#747c74]">Rendering diagram…</div>
+        <div role="status" className="px-4 py-8 text-center text-sm text-[var(--muted)]">Rendering diagram…</div>
       )}
       {currentState.kind === "ready" && (
         <>
-        {currentState.compatibilityFixed && <div role="status" className="border-b border-[#e7eae4] bg-[#f4f5f1] px-4 py-2 text-xs text-[#657067]">Rendered with a compatibility correction for an older database-node label; the original source below is unchanged.</div>}
+        {currentState.compatibilityFixed && <div role="status" className="border-b border-[var(--line)] bg-[var(--surface-muted)] px-4 py-2 text-xs text-[var(--text-secondary)]">Rendered with a compatibility correction for an older database-node label; the original source below is unchanged.</div>}
           <div
             role="img"
             aria-label="Mermaid diagram"
@@ -109,13 +109,13 @@ export default function MermaidDiagram({ source }: { source: string }) {
         </>
       )}
       {currentState.kind === "error" && (
-        <div role="status" className="border-b border-[#f0d7d1] bg-[#fcf3f0] px-4 py-2 text-sm text-[#8f4537]">
+        <div role="status" className="border-b border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-2 text-sm text-[var(--danger)]">
           This diagram could not be rendered, so its source is shown below. {currentState.message}
         </div>
       )}
-      <details className="border-t border-[#e7eae4] px-4 py-3 text-sm text-[#657067]" open={currentState.kind === "error"}>
+      <details className="border-t border-[var(--line)] px-4 py-3 text-sm text-[var(--text-secondary)]" open={currentState.kind === "error"}>
         <summary className="cursor-pointer font-medium">View diagram source</summary>
-        <pre className="mt-3 max-h-[480px] overflow-auto rounded bg-[#eef0eb] p-4 text-xs leading-6 text-[#344037]"><code>{displaySource}</code></pre>
+        <pre className="mt-3 max-h-[480px] overflow-auto rounded bg-[var(--code-surface)] p-4 text-xs leading-6 text-[var(--ink-soft)]"><code>{displaySource}</code></pre>
       </details>
     </figure>
   );
