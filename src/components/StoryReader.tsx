@@ -5,7 +5,9 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { ArrowLeft, Heart, MessageCircle, Send, Trash2 } from "runeicons-react";
 import StoryCard from "@/components/StoryCard";
+import MermaidDiagram from "@/components/MermaidDiagram";
 import { countStoryWords, estimateReadingMinutes } from "@/lib/reading-time";
+import { extractMermaidBlock } from "@/lib/mermaid-block";
 import type { Story } from "@/types/blog";
 
 type Person = { _id?: string; personal_info?: { name?: string; username?: string; profile_img?: string } };
@@ -17,7 +19,11 @@ function Block({ block }: { block: Record<string, unknown> }) {
   if (block.type === "quote") return <blockquote className="serif my-8 border-l-2 border-[var(--terracotta)] pl-5 text-[22px] italic leading-relaxed text-[var(--quote)]" dangerouslySetInnerHTML={{ __html: text }}/>;
   if (block.type === "image") { const file = data.file as { url?: string } | undefined; return file?.url?.startsWith("https://") ? <figure className="my-8"><img src={file.url} alt={String(data.caption ?? "")} className="mx-auto max-h-[580px] max-w-full rounded-[10px] object-contain"/><figcaption className="mt-2 text-center text-xs text-[var(--muted)]">{String(data.caption ?? "")}</figcaption></figure> : null; }
   if (block.type === "list") { const items = Array.isArray(data.items) ? data.items as Array<string | { content?: string }> : []; const List = data.style === "ordered" ? "ol" : "ul"; return <List className={`my-6 space-y-2 pl-6 leading-8 ${data.style === "ordered" ? "list-decimal" : "list-disc"}`}>{items.map((item, index) => <li key={index} dangerouslySetInnerHTML={{ __html: typeof item === "string" ? item : item.content ?? "" }}/>)}</List>; }
-  if (block.type === "code") return <pre className="my-6 overflow-x-auto rounded-[6px] bg-[var(--code-surface)] p-4 text-sm text-[var(--ink-soft)]"><code>{String(data.code ?? text.replace(/<[^>]*>/g, ""))}</code></pre>;
+  if (block.type === "code" || block.type === "mermaid") {
+    const diagram = extractMermaidBlock(block);
+    if (diagram.isMermaid) return <MermaidDiagram source={diagram.source}/>;
+    return <pre className="my-6 overflow-x-auto rounded-[6px] bg-[var(--code-surface)] p-4 text-sm text-[var(--ink-soft)]"><code>{diagram.code || text.replace(/<[^>]*>/g, "")}</code></pre>;
+  }
   if (block.type === "delimiter") return <hr className="mx-auto my-8 max-w-[130px] border-0 border-t border-[var(--border-strong)]"/>;
   return text ? <p className="story-body my-5 text-[16px] leading-[1.8] text-[var(--ink-soft)] sm:text-[17px]" dangerouslySetInnerHTML={{ __html: text }}/> : null;
 }

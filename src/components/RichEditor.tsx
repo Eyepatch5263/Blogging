@@ -16,7 +16,7 @@ function legacyBlocksToHTML(blocks: Array<Record<string, unknown>> = []) {
     if (block.type === "quote") return `<blockquote><p>${text}</p></blockquote>`;
     if (block.type === "list") { const items = Array.isArray(data.items) ? data.items as Array<string | { content?: string }> : []; const tag = data.style === "ordered" ? "ol" : "ul"; return `<${tag}>${items.map((item) => `<li><p>${typeof item === "string" ? item : item.content ?? ""}</p></li>`).join("")}</${tag}>`; }
     if (block.type === "image") { const file = data.file as { url?: string } | undefined; const src = safeHref(file?.url ?? ""); return src ? `<img src="${esc(src)}" alt="${esc(String(data.caption ?? ""))}">` : ""; }
-    if (block.type === "code") return `<pre><code>${esc(String(data.code ?? text))}</code></pre>`;
+    if (block.type === "code") { const language = typeof data.language === "string" ? data.language.trim() : typeof data.lang === "string" ? data.lang.trim() : ""; const languageClass = language ? ` class="language-${esc(language)}"` : ""; const languageAttribute = language ? ` data-language="${esc(language)}"` : ""; return `<pre${languageAttribute}><code${languageClass}>${esc(String(data.code ?? text))}</code></pre>`; }
     if (block.type === "delimiter") return "<hr>";
     if (text) return `<p>${text}</p>`;
     return "";
@@ -48,7 +48,7 @@ export function toEditorJS(document: JSONContent | null) {
     if (node.type === "blockquote") return { id, type: "quote", data: { text: blockHTML(node), caption: "", alignment: "left" } };
     if (node.type === "bulletList" || node.type === "orderedList") return { id, type: "list", data: { style: node.type === "orderedList" ? "ordered" : "unordered", items: (node.content ?? []).map((item) => blockHTML(item)) } };
     if (node.type === "image") { const src = safeHref(String(node.attrs?.src ?? "")); return src ? { id, type: "image", data: { file: { url: src }, caption: String(node.attrs?.alt ?? ""), withBorder: false, withBackground: false, stretched: false } } : null; }
-    if (node.type === "codeBlock") return { id, type: "code", data: { code: textOf(node) } };
+    if (node.type === "codeBlock") { const language = typeof node.attrs?.language === "string" ? node.attrs.language.trim() : ""; return { id, type: "code", data: { code: textOf(node), ...(language ? { language } : {}) } }; }
     if (node.type === "horizontalRule") return { id, type: "delimiter", data: {} };
     return { id, type: "paragraph", data: { text: esc(textOf(node)) } };
   }).filter(Boolean);
