@@ -23,7 +23,8 @@ function loadMermaidAssets(): Promise<MermaidAssets> {
         theme: "neutral",
         maxTextSize: 20_000,
         maxEdges: 300,
-        flowchart: { htmlLabels: false, useMaxWidth: true },
+        htmlLabels: false,
+        flowchart: { useMaxWidth: true },
       });
       const purifierExport = purifierModule.default as unknown as ((window: Window) => SvgPurifier) & { sanitize?: SvgPurifier["sanitize"] };
       const purifier: SvgPurifier = typeof purifierExport === "function" && typeof purifierExport.sanitize !== "function"
