@@ -7,8 +7,10 @@ import { ArrowLeft, Heart, MessageCircle, Send, Trash2 } from "runeicons-react";
 import StoryCodeBlock from "@/components/StoryCodeBlock";
 import StoryCard from "@/components/StoryCard";
 import MermaidDiagram from "@/components/MermaidDiagram";
+import StoryTable from "@/components/StoryTable";
 import { countStoryWords, estimateReadingMinutes } from "@/lib/reading-time";
 import { extractMermaidBlock } from "@/lib/mermaid-block";
+import { getLegacyPipeTable, getStructuredTable } from "@/lib/story-table";
 import type { Story } from "@/types/blog";
 
 type Person = { _id?: string; personal_info?: { name?: string; username?: string; profile_img?: string } };
@@ -16,6 +18,8 @@ type CommentItem = { _id: string; comment: string; commentedAt?: string; comment
 function Block({ block }: { block: Record<string, unknown> }) {
   const data = (block.data ?? {}) as Record<string, unknown>;
   const text = typeof data.text === "string" ? data.text : "";
+  const table = getStructuredTable(block);
+  if (table) return <StoryTable {...table}/>;
   if (block.type === "header") { const level = Math.min(4, Math.max(2, Number(data.level) || 2)); const className = "serif my-8 text-[clamp(25px,5vw,32px)] leading-tight"; if (level === 2) return <h2 className={className} dangerouslySetInnerHTML={{ __html: text }}/>; if (level === 3) return <h3 className={className} dangerouslySetInnerHTML={{ __html: text }}/>; return <h4 className={className} dangerouslySetInnerHTML={{ __html: text }}/>; }
   if (block.type === "quote") return <blockquote className="serif my-8 border-l-2 border-[var(--terracotta)] pl-5 text-[22px] italic leading-relaxed text-[var(--quote)]" dangerouslySetInnerHTML={{ __html: text }}/>;
   if (block.type === "image") { const file = data.file as { url?: string } | undefined; return file?.url?.startsWith("https://") ? <figure className="my-8"><img src={file.url} alt={String(data.caption ?? "")} className="mx-auto max-h-[580px] max-w-full rounded-[10px] object-contain"/><figcaption className="mt-2 text-center text-xs text-[var(--muted)]">{String(data.caption ?? "")}</figcaption></figure> : null; }
@@ -27,6 +31,22 @@ function Block({ block }: { block: Record<string, unknown> }) {
   }
   if (block.type === "delimiter") return <hr className="mx-auto my-8 max-w-[130px] border-0 border-t border-[var(--border-strong)]"/>;
   return text ? <p className="story-body my-5 text-[16px] leading-[1.8] text-[var(--ink-soft)] sm:text-[17px]" dangerouslySetInnerHTML={{ __html: text }}/> : null;
+}
+function StoryBlocks({ blocks }: { blocks: Array<Record<string, unknown>> }) {
+  const rendered: React.ReactNode[] = [];
+  let index = 0;
+  while (index < blocks.length) {
+    const legacyTable = getLegacyPipeTable(blocks, index);
+    if (legacyTable) {
+      rendered.push(<StoryTable key={String(blocks[index].id ?? index)} {...legacyTable.table}/>);
+      index = legacyTable.end;
+      continue;
+    }
+    const block = blocks[index];
+    rendered.push(<Block key={String(block.id ?? index)} block={block}/>);
+    index += 1;
+  }
+  return <>{rendered}</>;
 }
 export default function StoryReader({ story, relatedStories = [] }: { story: Story & { _id: string }; relatedStories?: Story[] }) {
   const { data: session } = useSession();
@@ -80,7 +100,7 @@ export default function StoryReader({ story, relatedStories = [] }: { story: Sto
       {story.des && <p className="mt-5 max-w-[690px] text-[16px] leading-7 text-[var(--text-secondary)] sm:text-[17px] sm:leading-8">{story.des}</p>}
       <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--line)] pb-5 text-[12px] text-[var(--muted)] sm:pb-6">{author?.username && <Link href={`/user/${encodeURIComponent(author.username)}`} className="font-semibold text-[var(--ink-soft)] hover:text-[var(--terracotta)]">{author.name || author.username}</Link>}{story.publishedAt && <><span aria-hidden="true">·</span><time dateTime={story.publishedAt}>{new Date(story.publishedAt).toLocaleDateString("en", { month: "long", day: "numeric", year: "numeric" })}</time></>}<span aria-hidden="true">·</span><span>{readingMinutes} min read</span><span className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto sm:gap-3"><button type="button" onClick={toggleLike} className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 transition-colors ${liked ? "text-[var(--danger)]" : "text-[var(--ink-soft)] hover:bg-[var(--surface-muted)]"}`} aria-pressed={liked} aria-label={liked ? "Unlike this story" : "Like this story"}><Heart size={16}/>{story.activity?.total_likes ?? 0}</button><span className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3"><MessageCircle size={16}/>{story.activity?.total_comments ?? comments.length}</span></span></div>
       {story.banner && <img src={story.banner} alt="" className="mt-6 max-h-[510px] w-full rounded-[5px] object-cover sm:mt-7"/>}
-      <article className="story-body mx-auto mt-7 max-w-[720px] sm:mt-9">{(story.content?.blocks ?? []).map((block, index) => <Block key={String(block.id ?? index)} block={block}/>)}</article>
+      <article className="story-body mx-auto mt-7 max-w-[720px] sm:mt-9"><StoryBlocks blocks={story.content?.blocks ?? []}/></article>
       <section className="mx-auto mt-10 max-w-[690px] border-t border-[var(--line)] pt-7 sm:mt-12"><div className="eyebrow">The conversation</div><h2 className="serif mt-2 text-[27px] sm:text-[28px]">A note from you</h2><form onSubmit={addComment} className="mt-4">{replyTo && <div className="mb-2 flex items-center justify-between gap-3 text-[11px] text-[var(--muted)]"><span>Replying to a reader</span><button type="button" className="min-h-9 shrink-0 px-2 text-[var(--terracotta)] underline" onClick={() => setReplyTo(null)}>Cancel reply</button></div>}<textarea className="field min-h-[108px] resize-y" value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={replyTo ? "Write a thoughtful reply…" : "Add to the conversation…"} maxLength={4000}/><div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p className="text-[11px] text-[var(--muted)]">Keep it thoughtful and kind.</p><button className="btn-primary !min-h-[40px]" disabled={!draft.trim()}>Send note <Send size={14}/></button></div></form>{error && <p role="alert" className="mt-3 rounded-md border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3 py-2 text-[12px] text-[var(--danger)]">{error}</p>}
         <div className="mt-6 divide-y divide-[var(--line)]">{comments.map((comment) => commentRow(comment))}</div>
       </section>

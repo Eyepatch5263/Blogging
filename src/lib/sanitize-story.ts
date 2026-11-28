@@ -7,6 +7,29 @@ const options: sanitizeHtml.IOptions = {
   allowProtocolRelative: false,
   transformTags: { a: sanitizeHtml.simpleTransform("a", { rel: "noopener noreferrer nofollow", target: "_blank" }, true) },
 };
+function sanitizeTableCell(cell: unknown): unknown {
+  if (typeof cell === "string") return sanitizeHtml(cell, options);
+  if (!cell || typeof cell !== "object" || Array.isArray(cell)) return cell;
+  const value = { ...(cell as Record<string, unknown>) };
+  if (typeof value.text === "string") value.text = sanitizeHtml(value.text, options);
+  if (typeof value.content === "string") value.content = sanitizeHtml(value.content, options);
+  return value;
+}
+function sanitizeTableData(data: Record<string, unknown>) {
+  for (const key of ["content", "rows", "table"]) {
+    const rows = data[key];
+    if (!Array.isArray(rows)) continue;
+    data[key] = rows.map((row) => {
+      if (Array.isArray(row)) return row.map(sanitizeTableCell);
+      if (row && typeof row === "object" && !Array.isArray(row)) {
+        const entry = { ...(row as Record<string, unknown>) };
+        if (Array.isArray(entry.cells)) entry.cells = entry.cells.map(sanitizeTableCell);
+        return entry;
+      }
+      return row;
+    });
+  }
+}
 export function sanitizeStoryBlocks(blocks: unknown) {
   if (!Array.isArray(blocks)) return [];
   return blocks.map((entry) => {
@@ -15,6 +38,7 @@ export function sanitizeStoryBlocks(blocks: unknown) {
     const data = block.data && typeof block.data === "object" ? { ...(block.data as Record<string, unknown>) } : {};
     if (typeof data.text === "string") data.text = sanitizeHtml(data.text, options);
     if (Array.isArray(data.items)) data.items = data.items.map((item) => typeof item === "string" ? sanitizeHtml(item, options) : item && typeof item === "object" && typeof (item as { content?: unknown }).content === "string" ? { ...(item as Record<string, unknown>), content: sanitizeHtml((item as { content: string }).content, options) } : item);
+    if (String(block.type ?? "").toLowerCase() === "table") sanitizeTableData(data);
     return { ...block, data };
   });
 }

@@ -2,27 +2,44 @@
 
 import Image from "@tiptap/extension-image";
 import Placeholder from "@tiptap/extension-placeholder";
+import { TableKit } from "@tiptap/extension-table";
 import StarterKit from "@tiptap/starter-kit";
 import { EditorContent, useEditor, useEditorState, type JSONContent } from "@tiptap/react";
 import { useEffect, useRef, useState } from "react";
 import { codeLanguageOptions, normalizeCodeLanguage } from "@/lib/code-highlighting";
 import { extractMermaidBlock } from "@/lib/mermaid-block";
+import { getLegacyPipeTable, getStructuredTable } from "@/lib/story-table";
 
 function esc(value: string) { return value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]!); }
 function safeHref(value: string) { try { const url = new URL(value); return ["https:", "http:", "mailto:"].includes(url.protocol) ? url.toString() : ""; } catch { return ""; } }
 function legacyBlocksToHTML(blocks: Array<Record<string, unknown>> = []) {
-  return blocks.map((block) => {
+  const html: string[] = [];
+  for (let index = 0; index < blocks.length; index += 1) {
+    const previousTable = index > 0 ? getLegacyPipeTable(blocks, index - 1) : null;
+    if (previousTable && previousTable.end > index) continue;
+    const legacyTable = getLegacyPipeTable(blocks, index);
+    if (legacyTable) {
+      const headers = legacyTable.table.headers?.length ? `<thead><tr>${legacyTable.table.headers.map((cell) => `<th><p>${cell}</p></th>`).join("")}</tr></thead>` : "";
+      const rows = legacyTable.table.rows.map((row) => `<tr>${row.map((cell) => `<td><p>${cell}</p></td>`).join("")}</tr>`).join("");
+      html.push(`<table>${headers}<tbody>${rows}</tbody></table>`);
+      index = legacyTable.end - 1;
+      continue;
+    }
+    const block = blocks[index];
     const data = (block.data ?? {}) as Record<string, unknown>;
     const text = typeof data.text === "string" ? data.text : "";
-    if (block.type === "header") { const level = Math.min(3, Math.max(1, Number(data.level) || 2)); return `<h${level}>${text}</h${level}>`; }
-    if (block.type === "quote") return `<blockquote><p>${text}</p></blockquote>`;
-    if (block.type === "list") { const items = Array.isArray(data.items) ? data.items as Array<string | { content?: string }> : []; const tag = data.style === "ordered" ? "ol" : "ul"; return `<${tag}>${items.map((item) => `<li><p>${typeof item === "string" ? item : item.content ?? ""}</p></li>`).join("")}</${tag}>`; }
-    if (block.type === "image") { const file = data.file as { url?: string } | undefined; const src = safeHref(file?.url ?? ""); return src ? `<img src="${esc(src)}" alt="${esc(String(data.caption ?? ""))}">` : ""; }
-    if (block.type === "code") { const storedLanguage = typeof data.language === "string" ? data.language : typeof data.lang === "string" ? data.lang : ""; const language = normalizeCodeLanguage(storedLanguage || (extractMermaidBlock(block).isMermaid ? "mermaid" : "")); const languageClass = language ? ` class="language-${esc(language)}"` : ""; const languageAttribute = language ? ` data-language="${esc(language)}"` : ""; return `<pre${languageAttribute}><code${languageClass}>${esc(String(data.code ?? text))}</code></pre>`; }
-    if (block.type === "delimiter") return "<hr>";
-    if (text) return `<p>${text}</p>`;
-    return "";
-  }).join("") || "<p></p>";
+    html.push((() => {
+      if (block.type === "header") { const level = Math.min(3, Math.max(1, Number(data.level) || 2)); return `<h${level}>${text}</h${level}>`; }
+      if (block.type === "quote") return `<blockquote><p>${text}</p></blockquote>`;
+      if (block.type === "list") { const items = Array.isArray(data.items) ? data.items as Array<string | { content?: string }> : []; const tag = data.style === "ordered" ? "ol" : "ul"; return `<${tag}>${items.map((item) => `<li><p>${typeof item === "string" ? item : item.content ?? ""}</p></li>`).join("")}</${tag}>`; }
+      if (block.type === "image") { const file = data.file as { url?: string } | undefined; const src = safeHref(file?.url ?? ""); return src ? `<img src="${esc(src)}" alt="${esc(String(data.caption ?? ""))}">` : ""; }
+      if (block.type === "code") { const storedLanguage = typeof data.language === "string" ? data.language : typeof data.lang === "string" ? data.lang : ""; const language = normalizeCodeLanguage(storedLanguage || (extractMermaidBlock(block).isMermaid ? "mermaid" : "")); const languageClass = language ? ` class="language-${esc(language)}"` : ""; const languageAttribute = language ? ` data-language="${esc(language)}"` : ""; return `<pre${languageAttribute}><code${languageClass}>${esc(String(data.code ?? text))}</code></pre>`; }
+      if (block.type === "table") { const table = getStructuredTable(block); if (!table) return ""; const head = table.headers?.length ? `<thead><tr>${table.headers.map((cell) => `<th><p>${cell}</p></th>`).join("")}</tr></thead>` : ""; return `<table>${head}<tbody>${table.rows.map((row) => `<tr>${row.map((cell) => `<td><p>${cell}</p></td>`).join("")}</tr>`).join("")}</tbody></table>`; }
+      if (block.type === "delimiter") return "<hr>";
+      return text ? `<p>${text}</p>` : "";
+    })());
+  }
+  return html.join("") || "<p></p>";
 }
 function textOf(node: JSONContent): string { if (node.type === "text") return node.text ?? ""; return (node.content ?? []).map(textOf).join(""); }
 function inlineHTML(node: JSONContent): string {
@@ -49,6 +66,7 @@ export function toEditorJS(document: JSONContent | null) {
     if (node.type === "heading") return { id, type: "header", data: { text: blockHTML(node), level: Math.min(3, Math.max(1, Number(node.attrs?.level) || 2)) } };
     if (node.type === "blockquote") return { id, type: "quote", data: { text: blockHTML(node), caption: "", alignment: "left" } };
     if (node.type === "bulletList" || node.type === "orderedList") return { id, type: "list", data: { style: node.type === "orderedList" ? "ordered" : "unordered", items: (node.content ?? []).map((item) => blockHTML(item)) } };
+    if (node.type === "table") { const tableRows = node.content ?? []; const withHeadings = tableRows[0]?.content?.some((cell) => cell.type === "tableHeader") ?? false; return { id, type: "table", data: { withHeadings, content: tableRows.map((row) => (row.content ?? []).map((cell) => blockHTML(cell))) } }; }
     if (node.type === "image") { const src = safeHref(String(node.attrs?.src ?? "")); return src ? { id, type: "image", data: { file: { url: src }, caption: String(node.attrs?.alt ?? ""), withBorder: false, withBackground: false, stretched: false } } : null; }
     if (node.type === "codeBlock") { const language = typeof node.attrs?.language === "string" ? node.attrs.language.trim() : ""; return { id, type: "code", data: { code: textOf(node), ...(language ? { language } : {}) } }; }
     if (node.type === "horizontalRule") return { id, type: "delimiter", data: {} };
@@ -61,7 +79,7 @@ export default function RichEditor({ initialBlocks, onChange, onDirtyChange, rea
   const [error, setError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const editor = useEditor({
-    extensions: [StarterKit.configure({ heading: { levels: [1, 2, 3] }, link: { openOnClick: false, HTMLAttributes: { rel: "noopener noreferrer nofollow", target: "_blank" } } }), Image.configure({ allowBase64: false, HTMLAttributes: { class: "rich-image" } }), Placeholder.configure({ placeholder: "Let the first paragraph be enough…" })],
+    extensions: [StarterKit.configure({ heading: { levels: [1, 2, 3] }, link: { openOnClick: false, HTMLAttributes: { rel: "noopener noreferrer nofollow", target: "_blank" } } }), Image.configure({ allowBase64: false, HTMLAttributes: { class: "rich-image" } }), TableKit.configure({ table: { resizable: true } }), Placeholder.configure({ placeholder: "Let the first paragraph be enough…" })],
     content: legacyBlocksToHTML(initialBlocks),
     editable: !readOnly,
     immediatelyRender: false,
@@ -111,6 +129,14 @@ export default function RichEditor({ initialBlocks, onChange, onDirtyChange, rea
       {button("1. List", "Numbered list", () => editor.chain().focus().toggleOrderedList().run(), editor.isActive("orderedList"))}
       {button("❝", "Quote", () => editor.chain().focus().toggleBlockquote().run(), editor.isActive("blockquote"))}
       {button("</>", "Code block", () => editor.chain().focus().toggleCodeBlock().run(), editor.isActive("codeBlock"))}
+      {button("▦ Table", "Insert a table with a header row", () => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(), editor.isActive("table"))}
+      {editor.isActive("table") && <>
+        {button("+ Row", "Add a row after this one", () => editor.chain().focus().addRowAfter().run())}
+        {button("+ Column", "Add a column after this one", () => editor.chain().focus().addColumnAfter().run())}
+        {button("− Row", "Delete this row", () => editor.chain().focus().deleteRow().run())}
+        {button("− Column", "Delete this column", () => editor.chain().focus().deleteColumn().run())}
+        {button("Delete table", "Delete this table", () => editor.chain().focus().deleteTable().run())}
+      </>}
       <label className="flex min-h-10 items-center rounded-md border border-[var(--border-strong)] px-2 text-[11px] text-[var(--ink-soft)] sm:min-h-8">
         <span className="sr-only">Code block language</span>
         <select aria-label="Code block language" value={activeCodeLanguage} onChange={(event) => chooseCodeLanguage(event.target.value)} disabled={!editor || readOnly} className="max-w-32 bg-transparent outline-none disabled:opacity-50">

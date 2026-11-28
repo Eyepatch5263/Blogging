@@ -34,3 +34,12 @@
   .writing-surface .tiptap-content .tiptap { min-height: 280px; font-size: 15px; line-height: 1.8; }
   .writing-surface .tiptap-content .tiptap h1 { font-size: clamp(1.55rem, 8vw, 1.8rem); }
 }
+
+.writing-surface .tiptap-content .tiptap .tableWrapper { width: 100%; max-width: 100%; overflow-x: auto; margin: 1.25rem 0; }
+.writing-surface .tiptap-content .tiptap table { width: 100%; min-width: 460px; border-collapse: collapse; table-layout: fixed; }
+.writing-surface .tiptap-content .tiptap th, .writing-surface .tiptap-content .tiptap td { min-width: 110px; border: 1px solid var(--border-strong); padding: .65rem .75rem; vertical-align: top; text-align: left; overflow-wrap: anywhere; }
+.writing-surface .tiptap-content .tiptap th { background: var(--surface-muted); color: var(--ink); font-weight: 700; }
+.writing-surface .tiptap-content .tiptap td { color: var(--ink-soft); }
+.writing-surface .tiptap-content .tiptap .selectedCell { background: var(--terracotta-soft); }
+.writing-surface .tiptap-content .tiptap .column-resize-handle { position: absolute; top: 0; right: -2px; bottom: -2px; width: 4px; background: var(--terracotta); pointer-events: none; }
+.writing-surface .tiptap-content .tiptap.resize-cursor { cursor: col-resize; }
