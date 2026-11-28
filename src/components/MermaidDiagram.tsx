@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { normalizeLegacyMermaidSource } from "@/lib/mermaid-block";
 
-type RenderState = { source: string; kind: "loading" } | { source: string; kind: "ready"; svg: string } | { source: string; kind: "error" };
+type RenderState = { source: string; kind: "loading" } | { source: string; kind: "ready"; svg: string; compatibilityFixed?: boolean } | { source: string; kind: "error"; message: string };
+type SvgPurifier = { sanitize: (input: string, options?: Record<string, unknown>) => string };
 type MermaidAssets = {
   mermaid: typeof import("mermaid").default;
-  purifier: typeof import("dompurify").default;
+  purifier: SvgPurifier;
 };
 
 let assetsPromise: Promise<MermaidAssets> | undefined;
@@ -23,13 +25,18 @@ function loadMermaidAssets(): Promise<MermaidAssets> {
         maxEdges: 300,
         flowchart: { htmlLabels: false, useMaxWidth: true },
       });
-      return { mermaid, purifier: purifierModule.default };
+      const purifierExport = purifierModule.default as unknown as ((window: Window) => SvgPurifier) & { sanitize?: SvgPurifier["sanitize"] };
+      const purifier: SvgPurifier = typeof purifierExport === "function" && typeof purifierExport.sanitize !== "function"
+        ? purifierExport(window)
+        : purifierExport as unknown as SvgPurifier;
+      if (typeof purifier.sanitize !== "function") throw new Error("SVG sanitizer could not be initialized");
+      return { mermaid, purifier };
     }).catch((error: unknown) => {
       assetsPromise = undefined;
       throw error;
     });
   }
-  return assetsPromise;
+  return assetsPromise!;
 }
 
 export default function MermaidDiagram({ source }: { source: string }) {
@@ -39,7 +46,7 @@ export default function MermaidDiagram({ source }: { source: string }) {
   const sourceTooLarge = source.length > 20_000;
   const invalidSource = !source.trim() || sourceTooLarge;
   const currentState: RenderState = invalidSource
-    ? { source, kind: "error" }
+    ? { source, kind: "error", message: sourceTooLarge ? "Diagram source exceeds the 20,000-character rendering limit." : "Diagram source is empty." }
     : state.source === source
       ? state
       : { source, kind: "loading" };
@@ -53,16 +60,28 @@ export default function MermaidDiagram({ source }: { source: string }) {
     void (async () => {
       try {
         const { mermaid, purifier } = await loadMermaidAssets();
-        const result = await mermaid.render(renderId, source);
+        let compatibilityFixed = false;
+        let result: Awaited<ReturnType<typeof mermaid.render>>;
+        try {
+          result = await mermaid.render(renderId, source);
+        } catch (error: unknown) {
+          const compatibleSource = normalizeLegacyMermaidSource(source);
+          if (compatibleSource === source) throw error;
+          result = await mermaid.render(`${renderId}-compat`, compatibleSource);
+          compatibilityFixed = true;
+        }
         const svg = purifier.sanitize(result.svg, {
           USE_PROFILES: { svg: true, svgFilters: true },
           RETURN_TRUSTED_TYPE: false,
         });
         if (!active) return;
         if (!svg || !/<svg(?:\s|>)/i.test(svg)) throw new Error("Mermaid returned no SVG");
-        setState({ source, kind: "ready", svg });
-      } catch {
-        if (active) setState({ source, kind: "error" });
+        setState({ source, kind: "ready", svg, compatibilityFixed });
+      } catch (error: unknown) {
+        if (active) {
+          const message = error instanceof Error ? error.message.split("\n", 1)[0].slice(0, 240) : "The renderer could not process this diagram.";
+          setState({ source, kind: "error", message });
+        }
       }
     })();
 
@@ -78,16 +97,19 @@ export default function MermaidDiagram({ source }: { source: string }) {
         <div role="status" className="px-4 py-8 text-center text-sm text-[#747c74]">Rendering diagram…</div>
       )}
       {currentState.kind === "ready" && (
+        <>
+        {currentState.compatibilityFixed && <div role="status" className="border-b border-[#e7eae4] bg-[#f4f5f1] px-4 py-2 text-xs text-[#657067]">Rendered with a compatibility correction for an older database-node label; the original source below is unchanged.</div>}
         <div
           role="img"
           aria-label="Mermaid diagram"
           className="min-w-0 overflow-x-auto p-4 [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full"
           dangerouslySetInnerHTML={{ __html: currentState.svg }}
         />
+        </>
       )}
       {currentState.kind === "error" && (
         <div role="status" className="border-b border-[#f0d7d1] bg-[#fcf3f0] px-4 py-2 text-sm text-[#8f4537]">
-          This diagram could not be rendered, so its source is shown below.
+          This diagram could not be rendered, so its source is shown below. {currentState.message}
         </div>
       )}
       <details className="border-t border-[#e7eae4] px-4 py-3 text-sm text-[#657067]" open={currentState.kind === "error"}>

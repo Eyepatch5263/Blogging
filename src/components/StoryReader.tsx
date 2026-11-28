@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { ArrowLeft, Heart, MessageCircle, Send, Trash2 } from "runeicons-react";
+import StoryCodeBlock from "@/components/StoryCodeBlock";
 import StoryCard from "@/components/StoryCard";
 import MermaidDiagram from "@/components/MermaidDiagram";
 import { countStoryWords, estimateReadingMinutes } from "@/lib/reading-time";
@@ -22,7 +23,7 @@ function Block({ block }: { block: Record<string, unknown> }) {
   if (block.type === "code" || block.type === "mermaid") {
     const diagram = extractMermaidBlock(block);
     if (diagram.isMermaid) return <MermaidDiagram source={diagram.source}/>;
-    return <pre className="my-6 overflow-x-auto rounded-[6px] bg-[var(--code-surface)] p-4 text-sm text-[var(--ink-soft)]"><code>{diagram.code || text.replace(/<[^>]*>/g, "")}</code></pre>;
+    return <StoryCodeBlock code={diagram.code || text.replace(/<[^>]*>/g, "")} language={data.language ?? data.lang ?? block.language ?? block.lang}/>;
   }
   if (block.type === "delimiter") return <hr className="mx-auto my-8 max-w-[130px] border-0 border-t border-[var(--border-strong)]"/>;
   return text ? <p className="story-body my-5 text-[16px] leading-[1.8] text-[var(--ink-soft)] sm:text-[17px]" dangerouslySetInnerHTML={{ __html: text }}/> : null;

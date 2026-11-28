@@ -12,6 +12,10 @@ function languageName(value: unknown): string {
   return value.trim().toLowerCase().replace(/^language[-_:]/, "").split(/[\s,;{]/, 1)[0].replace(/[^a-z0-9+_.-]/g, "");
 }
 
+export function normalizeLegacyMermaidSource(source: string): string {
+  return source.replace(/\[\(\(\s*("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')\s*\)\)\]/g, "[($1)]");
+}
+
 export type MermaidBlockContent = { code: string; source: string; isMermaid: boolean };
 
 export function extractMermaidBlock(blockValue: unknown): MermaidBlockContent {

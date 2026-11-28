@@ -3,8 +3,10 @@
 import Image from "@tiptap/extension-image";
 import Placeholder from "@tiptap/extension-placeholder";
 import StarterKit from "@tiptap/starter-kit";
-import { EditorContent, useEditor, type JSONContent } from "@tiptap/react";
+import { EditorContent, useEditor, useEditorState, type JSONContent } from "@tiptap/react";
 import { useEffect, useRef, useState } from "react";
+import { codeLanguageOptions, normalizeCodeLanguage } from "@/lib/code-highlighting";
+import { extractMermaidBlock } from "@/lib/mermaid-block";
 
 function esc(value: string) { return value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]!); }
 function safeHref(value: string) { try { const url = new URL(value); return ["https:", "http:", "mailto:"].includes(url.protocol) ? url.toString() : ""; } catch { return ""; } }
@@ -16,7 +18,7 @@ function legacyBlocksToHTML(blocks: Array<Record<string, unknown>> = []) {
     if (block.type === "quote") return `<blockquote><p>${text}</p></blockquote>`;
     if (block.type === "list") { const items = Array.isArray(data.items) ? data.items as Array<string | { content?: string }> : []; const tag = data.style === "ordered" ? "ol" : "ul"; return `<${tag}>${items.map((item) => `<li><p>${typeof item === "string" ? item : item.content ?? ""}</p></li>`).join("")}</${tag}>`; }
     if (block.type === "image") { const file = data.file as { url?: string } | undefined; const src = safeHref(file?.url ?? ""); return src ? `<img src="${esc(src)}" alt="${esc(String(data.caption ?? ""))}">` : ""; }
-    if (block.type === "code") { const language = typeof data.language === "string" ? data.language.trim() : typeof data.lang === "string" ? data.lang.trim() : ""; const languageClass = language ? ` class="language-${esc(language)}"` : ""; const languageAttribute = language ? ` data-language="${esc(language)}"` : ""; return `<pre${languageAttribute}><code${languageClass}>${esc(String(data.code ?? text))}</code></pre>`; }
+    if (block.type === "code") { const storedLanguage = typeof data.language === "string" ? data.language : typeof data.lang === "string" ? data.lang : ""; const language = normalizeCodeLanguage(storedLanguage || (extractMermaidBlock(block).isMermaid ? "mermaid" : "")); const languageClass = language ? ` class="language-${esc(language)}"` : ""; const languageAttribute = language ? ` data-language="${esc(language)}"` : ""; return `<pre${languageAttribute}><code${languageClass}>${esc(String(data.code ?? text))}</code></pre>`; }
     if (block.type === "delimiter") return "<hr>";
     if (text) return `<p>${text}</p>`;
     return "";
@@ -66,6 +68,13 @@ export default function RichEditor({ initialBlocks, onChange, onDirtyChange, rea
     onCreate: ({ editor: instance }) => onChange(instance.getJSON()),
     onUpdate: ({ editor: instance }) => { onChange(instance.getJSON()); onDirtyChange?.(); },
   });
+  const activeCodeLanguage = useEditorState({ editor, selector: ({ editor: instance }) => instance?.isActive("codeBlock") ? String(instance.getAttributes("codeBlock").language ?? "") : "" }) ?? "";
+  const chooseCodeLanguage = (language: string) => {
+    if (!editor) return;
+    const attributes = { language };
+    if (editor.isActive("codeBlock")) editor.chain().focus().updateAttributes("codeBlock", attributes).run();
+    else editor.chain().focus().toggleCodeBlock(attributes).run();
+  };
   useEffect(() => { editor?.setEditable(!readOnly); }, [editor, readOnly]);
   const imageFromURL = () => {
     const source = window.prompt("Paste an image URL (https://…)"); if (!source) return;
@@ -102,6 +111,12 @@ export default function RichEditor({ initialBlocks, onChange, onDirtyChange, rea
       {button("1. List", "Numbered list", () => editor.chain().focus().toggleOrderedList().run(), editor.isActive("orderedList"))}
       {button("❝", "Quote", () => editor.chain().focus().toggleBlockquote().run(), editor.isActive("blockquote"))}
       {button("</>", "Code block", () => editor.chain().focus().toggleCodeBlock().run(), editor.isActive("codeBlock"))}
+      <label className="flex min-h-10 items-center rounded-md border border-[var(--border-strong)] px-2 text-[11px] text-[var(--ink-soft)] sm:min-h-8">
+        <span className="sr-only">Code block language</span>
+        <select aria-label="Code block language" value={activeCodeLanguage} onChange={(event) => chooseCodeLanguage(event.target.value)} disabled={!editor || readOnly} className="max-w-32 bg-transparent outline-none disabled:opacity-50">
+          {codeLanguageOptions.map((language) => <option key={language.value || "auto"} value={language.value}>{language.label}</option>)}
+        </select>
+      </label>
       {button("↗ Link", "Add or edit a link", addLink, editor.isActive("link"))}
       {button("Image", "Insert image from a URL", imageFromURL)}
       {button("Upload", "Upload an image", () => fileRef.current?.click())}
