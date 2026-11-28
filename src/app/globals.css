@@ -125,6 +125,8 @@ img { max-width: 100%; }
 .story-code-block .hljs-built_in, .story-code-block .hljs-attr, .story-code-block .hljs-attribute { color: var(--code-title); }
 .story-code-block .hljs-addition { color: var(--code-string); }
 .story-code-block .hljs-deletion { color: var(--danger); }
+.mermaid-diagram svg text,
+.mermaid-diagram svg tspan { fill: #202823 !important; color: #202823 !important; }
 
 @media (max-width: 760px) { .shell { width: min(calc(100% - 36px), 620px); } }
 @media (max-width: 420px) { .shell { width: calc(100% - 28px); } .btn-primary, .btn-outline { min-height: 42px; } }

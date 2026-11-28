@@ -99,11 +99,11 @@ export default function MermaidDiagram({ source }: { source: string }) {
       {currentState.kind === "ready" && (
         <>
         {currentState.compatibilityFixed && <div role="status" className="border-b border-[#e7eae4] bg-[#f4f5f1] px-4 py-2 text-xs text-[#657067]">Rendered with a compatibility correction for an older database-node label; the original source below is unchanged.</div>}
-        <div
-          role="img"
-          aria-label="Mermaid diagram"
-          className="min-w-0 overflow-x-auto p-4 [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full"
-          dangerouslySetInnerHTML={{ __html: currentState.svg }}
+          <div
+            role="img"
+            aria-label="Mermaid diagram"
+            className="mermaid-diagram min-w-0 overflow-x-auto p-4 [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full"
+            dangerouslySetInnerHTML={{ __html: currentState.svg }}
         />
         </>
       )}
