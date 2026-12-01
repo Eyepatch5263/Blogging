@@ -7,6 +7,7 @@ import type { JSONContent } from "@tiptap/react";
 import { ArrowLeft, Clock, Eye, Send } from "runeicons-react";
 import RichEditor, { toEditorJS } from "@/components/RichEditor";
 import { estimateReadingMinutes } from "@/lib/reading-time";
+import { storyTopics } from "@/lib/topics";
 import type { Story } from "@/types/blog";
 
 function editorText(node: JSONContent | null): string {
@@ -34,6 +35,8 @@ export default function EditorForm({ story }: { story?: Story }) {
   const failedRevision = useRef<number | null>(null);
   const savingRef = useRef(false);
   const coverFileRef = useRef<HTMLInputElement>(null);
+  const titleInputRef = useRef<HTMLInputElement>(null);
+  const topicInputRef = useRef<HTMLInputElement>(null);
   const autosaveEnabled = !story || story.draft !== false;
   const words = editorText(content).trim().split(/\s+/u).filter(Boolean).length;
   const minutes = estimateReadingMinutes(words);
@@ -86,7 +89,19 @@ export default function EditorForm({ story }: { story?: Story }) {
   };
 
   const save = async (draft: boolean, automatic = false) => {
-    if (savingRef.current || !title.trim()) return;
+    if (savingRef.current) return;
+    if (!title.trim()) {
+      setError("Add a title before saving this story.");
+      titleInputRef.current?.focus();
+      return;
+    }
+    if (!draft) {
+      const blocks = toEditorJS(content).blocks;
+      const hasBody = Boolean(content?.content?.some((node) => node.type === "image" ? Boolean(node.attrs?.src) : editorText(node).trim()));
+      if (!des.trim()) { setError("Add a short description before publishing."); document.getElementById("story-subtitle")?.focus(); return; }
+      if (!blocks.length || !hasBody) { setError("Add some story content before publishing."); document.getElementById("story-editor")?.focus(); return; }
+      if (!tagText.split(",").some((tag) => tag.trim())) { setError("Add at least one topic before publishing."); topicInputRef.current?.focus(); return; }
+    }
     savingRef.current = true;
     const savedRevision = revision.current;
     setSaving(true);
@@ -167,8 +182,8 @@ export default function EditorForm({ story }: { story?: Story }) {
         <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex">
           {story && !story.draft
             ? <Link href={`/blog/${encodeURIComponent(story.blog_id)}`} target="_blank" rel="noreferrer" className="btn-outline min-w-0 !min-h-[40px] !px-3"><Eye size={14}/> View story</Link>
-            : <button type="button" onClick={() => void save(true)} disabled={saving || coverUploading || !title.trim()} className="btn-outline min-w-0 !min-h-[40px] !px-3"><Eye size={14}/> Save draft</button>}
-          <button type="button" onClick={() => void save(false)} disabled={saving || coverUploading || !title.trim()} className="btn-primary min-w-0 !min-h-[40px] !px-3"><Send size={14}/> {story && !story.draft ? "Publish changes" : "Publish"}</button>
+            : <button type="button" onClick={() => void save(true)} disabled={saving || coverUploading} className="btn-outline min-w-0 !min-h-[40px] !px-3"><Eye size={14}/> Save draft</button>}
+          <button type="button" onClick={() => void save(false)} disabled={saving || coverUploading} className="btn-primary min-w-0 !min-h-[40px] !px-3"><Send size={14}/> {story && !story.draft ? "Publish changes" : "Publish"}</button>
         </div>
       </div>
     </header>
@@ -183,7 +198,7 @@ export default function EditorForm({ story }: { story?: Story }) {
     <div className="grid min-w-0 gap-7 sm:gap-8">
       <div className="min-w-0">
         <label htmlFor="story-title" className="sr-only">Story title</label>
-        <input id="story-title" className="writing-title" value={title} onChange={(event) => { setTitle(event.target.value); markDirty(); }} readOnly={editingLocked} maxLength={180} placeholder="Give your story a title…"/>
+        <input ref={titleInputRef} id="story-title" className="writing-title" value={title} onChange={(event) => { setTitle(event.target.value); markDirty(); }} readOnly={editingLocked} maxLength={180} placeholder="Give your story a title…" aria-invalid={Boolean(error && !title.trim())}/>
         <label htmlFor="story-subtitle" className="sr-only">A short introduction</label>
         <textarea id="story-subtitle" className="writing-subtitle mt-4 min-h-[58px]" value={des} onChange={(event) => { setDes(event.target.value); markDirty(); }} readOnly={editingLocked} maxLength={200} placeholder="Add a subtitle that gives readers a reason to stay…"/>
         <div className="mt-1 text-right text-[10px] text-[var(--text-tertiary)]">{des.length}/200</div>
@@ -202,10 +217,10 @@ export default function EditorForm({ story }: { story?: Story }) {
           {coverError && <p role="alert" className="text-[11px] text-[var(--danger)]">{coverError}</p>}
           {banner && <figure className="mt-1 min-w-0 overflow-hidden rounded-[8px] border border-[var(--line)] bg-[var(--surface-muted)]"><img src={banner} alt="Cover image preview" className="aspect-[1.8] w-full object-cover"/><figcaption className="truncate px-3 py-2 text-[10px] font-normal text-[var(--muted)]">Uploaded cover image</figcaption></figure>}
         </div>
-        <label className="grid min-w-0 content-start gap-2 text-[12px] font-semibold text-[var(--ink-soft)]">Topics <span className="font-normal text-[var(--muted)]">Add at least one to publish · separate with commas</span><input className="field min-w-0" value={tagText} onChange={(event) => { setTagText(event.target.value); markDirty(); }} readOnly={editingLocked} placeholder="culture, ideas, notes"/></label>
+        <label className="grid min-w-0 content-start gap-2 text-[12px] font-semibold text-[var(--ink-soft)]">Topics <span className="font-normal text-[var(--muted)]">Add at least one to publish · separate with commas</span><input ref={topicInputRef} list="story-topic-options" className="field min-w-0" value={tagText} onChange={(event) => { setTagText(event.target.value); markDirty(); }} readOnly={editingLocked} placeholder="culture, ideas, notes"/><datalist id="story-topic-options">{storyTopics.map(({ label, tag }) => <option key={tag} value={tag}/>)}</datalist></label>
       </div>
 
-      <section className="min-w-0" aria-label="Story body">
+      <section id="story-editor" tabIndex={-1} className="min-w-0 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]" aria-label="Story body">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="serif text-[21px] text-[var(--ink)] sm:text-[23px]">Your story</h2>
           <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--muted)]"><Clock size={13}/>{words} {words === 1 ? "word" : "words"} · {minutes} min read</span>

@@ -26,7 +26,8 @@ export default function Header() {
   };
   const profileHref = session?.user ? `/user/${encodeURIComponent(session.user.username ?? session.user.id)}` : "/signin";
   const closeMenu = () => setMobileOpen(false);
-  const navClass = (href: string) => `${pathname === href || (href === "/stories" && pathname === "/") ? "font-semibold text-[var(--ink)]" : "text-[var(--ink-soft)]"} transition-colors hover:text-[var(--terracotta)]`;
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const navClass = (href: string) => `${isActive(href) ? "font-semibold text-[var(--ink)]" : "text-[var(--ink-soft)]"} transition-colors hover:text-[var(--terracotta)]`;
 
   return <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--paper)]">
     <div className="shell flex min-h-[68px] items-center gap-4 sm:gap-7">
@@ -35,10 +36,10 @@ export default function Header() {
         <span className="serif text-[24px] font-semibold tracking-[-.04em]">inkwell</span>
       </Link>
       <nav className="hidden items-center gap-5 text-[13px] md:flex" aria-label="Main navigation">
-        <Link className={navClass("/stories")} href="/stories">Explore</Link>
-        <Link className={navClass("/write")} href="/write">Write</Link>
+        <Link className={navClass("/stories")} href="/stories" aria-current={isActive("/stories") ? "page" : undefined}>Explore</Link>
+        <Link className={navClass("/write")} href="/write" aria-current={isActive("/write") ? "page" : undefined}>Write</Link>
       </nav>
-      <form onSubmit={submitSearch} role="search" className="ml-auto hidden h-10 min-w-0 items-center gap-2 rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3.5 md:flex md:w-[min(220px,24vw)] lg:w-[min(300px,30vw)]">
+      <form onSubmit={submitSearch} role="search" className="ml-auto hidden h-10 min-w-0 items-center gap-2 rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3.5 focus-within:border-[var(--focus-ring)] focus-within:ring-2 focus-within:ring-[var(--terracotta-soft)] md:flex md:w-[min(220px,24vw)] lg:w-[min(300px,30vw)]">
         <span className="text-[var(--muted)]"><Search size={16}/></span>
         <input aria-label="Search stories and writers" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search stories, writers…" className="min-w-0 flex-1 bg-transparent text-[12px] outline-none placeholder:text-[var(--text-tertiary)]"/>
         <button type="submit" aria-label="Submit search" className="icon-wrap min-h-9 min-w-9 rounded text-[var(--muted)] transition-colors hover:text-[var(--terracotta)]"><ArrowRight size={16}/></button>
@@ -65,8 +66,8 @@ export default function Header() {
             <Search size={16}/><input aria-label="Search stories and writers" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search stories and writers…" className="min-w-0 flex-1 bg-transparent text-sm outline-none"/>
             <button type="submit" aria-label="Submit search" className="icon-wrap p-1"><ArrowRight size={16}/></button>
           </form>
-          <Link onClick={closeMenu} href="/stories" className="rounded-[10px] px-3 py-3 text-sm hover:bg-[var(--surface-muted)]">Explore stories</Link>
-          <Link onClick={closeMenu} href="/write" className="rounded-[10px] px-3 py-3 text-sm hover:bg-[var(--surface-muted)]">Write a story</Link>
+          <Link onClick={closeMenu} href="/stories" aria-current={isActive("/stories") ? "page" : undefined} className={`min-h-11 rounded-[10px] px-3 py-3 text-sm hover:bg-[var(--surface-muted)] ${isActive("/stories") ? "bg-[var(--surface-muted)] font-semibold text-[var(--ink)]" : "text-[var(--ink-soft)]"}`}>Explore stories</Link>
+          <Link onClick={closeMenu} href="/write" aria-current={isActive("/write") ? "page" : undefined} className={`min-h-11 rounded-[10px] px-3 py-3 text-sm hover:bg-[var(--surface-muted)] ${isActive("/write") ? "bg-[var(--surface-muted)] font-semibold text-[var(--ink)]" : "text-[var(--ink-soft)]"}`}>Write a story</Link>
           {session?.user ? <>
             <Link onClick={closeMenu} href="/dashboard" className="rounded-[10px] px-3 py-3 text-sm hover:bg-[var(--surface-muted)]">Your stories</Link>
             <Link onClick={closeMenu} href={profileHref} className="rounded-[10px] px-3 py-3 text-sm hover:bg-[var(--surface-muted)]">Your profile</Link>

@@ -283,7 +283,7 @@ async function handle(method: string, path: string, request: Request) {
     const collect = async (id: Types.ObjectId) => { const item = await Comment.findById(id).select("children"); if (!item) return; ids.push(item._id); for (const child of item.children as Types.ObjectId[]) await collect(child); };
     await collect(comment._id);
     await Promise.all([Comment.deleteMany({ _id: { $in: ids } }), Notification.deleteMany({ $or: [{ comment: { $in: ids } }, { reply: { $in: ids } }] }), Blog.updateOne({ _id: comment.blog_id }, { $pull: { comments: { $in: ids } }, $inc: { "activity.total_comments": -ids.length, ...(comment.parent ? {} : { "activity.total_parent_comments": -1 }) } }), comment.parent ? Comment.updateOne({ _id: comment.parent }, { $pull: { children: comment._id } }) : Promise.resolve()]);
-    return response({ status: "done" });
+    return response({ status: "done", deletedCount: ids.length });
   }
   if (method === "POST" && (path === "notifications" || path === "all-notificationCount")) {
     const user = await requireUser();

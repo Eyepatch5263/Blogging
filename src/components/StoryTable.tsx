@@ -4,7 +4,7 @@ export default function StoryTable({ headers, rows }: StoryTableData) {
   if (!rows.length && !headers?.length) return null;
 
   return (
-    <div className="story-table my-8 min-w-0 max-w-full overflow-x-auto overscroll-x-contain rounded-lg border border-[var(--line)]">
+    <div className="story-table my-8 min-w-0 max-w-full overflow-x-auto overscroll-x-contain rounded-lg border border-[var(--line)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" role="region" aria-label="Scrollable story table" tabIndex={0}>
       <table className="w-full min-w-[520px] border-collapse text-left text-[14px] leading-6 text-[var(--ink-soft)] sm:text-[15px]">
         {headers?.length ? (
           <thead className="bg-[var(--surface-muted)] text-[var(--ink)]">

@@ -9,60 +9,55 @@ import { StoryListSkeleton } from "@/components/PageSkeleton";
 import type { Story } from "@/types/blog";
 import { storyTopics } from "@/lib/topics";
 
-export default function HomeFeed({ initialStories, initialTrending }: { initialStories: Story[]; initialTrending: Story[] }) {
+export default function HomeFeed({ initialStories, initialTrending, initialError = false }: { initialStories: Story[]; initialTrending: Story[]; initialError?: boolean }) {
   const [stories, setStories] = useState(initialStories);
   const [trending] = useState(initialTrending);
   const [active, setActive] = useState("all");
   const [sortMode, setSortMode] = useState<"latest" | "popular">("latest");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(initialError ? "We couldn’t load stories just now." : "");
   const requestId = useRef(0);
+  const appliedSelection = useRef<{ category: string; mode: "latest" | "popular" }>({ category: "all", mode: "latest" });
   const reduceMotion = useReducedMotion();
 
-  const chooseCategory = async (value: string) => {
-    setActive(value);
+  const loadStories = async (category: string, mode: "latest" | "popular") => {
     setBusy(true);
     setError("");
     const request = ++requestId.current;
     try {
-      const response = sortMode === "popular" && value === "all"
+      const response = mode === "popular" && category === "all"
         ? await fetch("/api/v1/trending-blog")
-        : await fetch(value === "all" ? "/api/v1/latest-blog" : "/api/v1/search-blog", {
+        : await fetch(category === "all" ? "/api/v1/latest-blog" : "/api/v1/search-blog", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(value === "all" ? { page: 1 } : { tag: value, page: 1, sort: sortMode }),
+          body: JSON.stringify(category === "all" ? { page: 1 } : { tag: category, page: 1, sort: mode }),
         });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Stories could not be refreshed.");
-      if (request === requestId.current) setStories(data.blogs ?? []);
+      if (request === requestId.current) {
+        setStories(data.blogs ?? []);
+        appliedSelection.current = { category, mode };
+      }
     } catch {
-      if (request === requestId.current) setError("We couldn’t refresh this selection. Please try again.");
+      if (request === requestId.current) {
+        setActive(appliedSelection.current.category);
+        setSortMode(appliedSelection.current.mode);
+        setError("We couldn’t load this selection. Your previous stories are still here; please retry.");
+      }
     } finally {
       if (request === requestId.current) setBusy(false);
     }
   };
 
+  const chooseCategory = (value: string) => {
+    setActive(value);
+    void loadStories(value, sortMode);
+  };
+
   const lead = stories[0];
   const remaining = lead ? stories.slice(1) : [];
-  const changeSort = async (mode: "latest" | "popular") => {
+  const changeSort = (mode: "latest" | "popular") => {
     setSortMode(mode);
-    setBusy(true);
-    setError("");
-    const request = ++requestId.current;
-    try {
-      const response = mode === "popular" && active === "all"
-        ? await fetch("/api/v1/trending-blog")
-        : await fetch(active === "all" ? "/api/v1/latest-blog" : "/api/v1/search-blog", {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(active === "all" ? { page: 1 } : { tag: active, page: 1, sort: mode }),
-        });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Stories could not be sorted.");
-      if (request === requestId.current) setStories(data.blogs ?? []);
-    } catch {
-      if (request === requestId.current) setError("We couldn’t change the story order. Please try again.");
-    } finally {
-      if (request === requestId.current) setBusy(false);
-    }
+    void loadStories(active, mode);
   };
   return <main className="shell pb-16 sm:pb-20">
     <section className="grid items-end gap-7 border-b border-[var(--line)] py-10 md:grid-cols-[1.35fr_.65fr] md:py-14">
@@ -83,8 +78,8 @@ export default function HomeFeed({ initialStories, initialTrending }: { initialS
 
     <section id="topics" className="border-b border-[var(--line)] py-5">
       <div className="mb-3 flex items-center gap-2"><span className="eyebrow">Browse by interest</span><span aria-hidden="true" className="text-[var(--text-tertiary)]"><ArrowRight size={13}/></span></div>
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2 [scrollbar-width:thin]" role="tablist" aria-label="Story categories">
-        {[{ label: "Everything", tag: "all" }, ...storyTopics].map(({ label, tag }) => <button key={tag} type="button" onClick={() => { if (tag !== active) void chooseCategory(tag); }} role="tab" aria-selected={active === tag} className={`relative min-h-10 shrink-0 rounded-full px-3.5 py-2 text-[12px] transition-colors ${active === tag ? "font-semibold text-[var(--terracotta)]" : "text-[var(--muted)] hover:bg-[var(--surface-muted)]"}`}>
+      <div className="topic-scroll -mx-1 flex gap-2 overflow-x-auto px-1 pb-2" role="group" aria-label="Filter stories by topic">
+        {[{ label: "Everything", tag: "all" }, ...storyTopics].map(({ label, tag }) => <button key={tag} type="button" onClick={() => { if (tag !== active) chooseCategory(tag); }} aria-pressed={active === tag} className={`relative min-h-11 shrink-0 rounded-full px-3.5 py-2 text-[12px] transition-colors ${active === tag ? "font-semibold text-[var(--terracotta)]" : "text-[var(--muted)] hover:bg-[var(--surface-muted)]"}`}>
           {active === tag && <motion.span layoutId="active-category" className="absolute inset-0 -z-0 rounded-full bg-[var(--terracotta-soft)]" transition={{ duration: reduceMotion ? 0 : .2 }}/>}<span className="relative z-10">{label}</span>
         </button>)}
       </div>
@@ -93,13 +88,14 @@ export default function HomeFeed({ initialStories, initialTrending }: { initialS
     <div className="grid gap-12 pt-9 lg:grid-cols-[minmax(0,1fr)_290px] lg:gap-[76px]">
       <section aria-labelledby="latest-title" aria-busy={busy}>
         <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><div className="eyebrow mb-2">{sortMode === "popular" ? "Popular stories" : "Latest stories"}</div><h2 id="latest-title" className="serif text-[29px] leading-tight sm:text-[31px]">{sortMode === "popular" ? "Readers are returning to" : "Fresh from the page"}</h2></div><div className="flex items-center gap-1 rounded-full border border-[var(--line)] p-1" aria-label="Sort stories">{(["latest", "popular"] as const).map((mode) => <button key={mode} type="button" onClick={() => changeSort(mode)} aria-pressed={sortMode === mode} className={`min-h-9 rounded-full px-3 text-[12px] capitalize transition-colors ${sortMode === mode ? "bg-[var(--terracotta-soft)] font-semibold text-[var(--terracotta)]" : "text-[var(--muted)] hover:bg-[var(--surface-muted)]"}`}>{mode}</button>)}</div></div>
-        {error && <p role="alert" className="mb-5 rounded-lg border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-[13px] text-[var(--danger)]">{error}</p>}
+        {error && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-[13px] text-[var(--danger)]"><span>{error}</span><button type="button" onClick={() => void loadStories(active, sortMode)} className="min-h-10 shrink-0 rounded-md px-3 font-semibold underline underline-offset-2">Try again</button></div>}
         <AnimatePresence mode="wait" initial={false}>
           {busy ? <motion.div key="loading" initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduceMotion ? undefined : { opacity: 0 }} transition={{ duration: reduceMotion ? 0 : .18 }}><StoryListSkeleton featured/></motion.div>
             : lead ? <motion.div key={`stories-${active}`} initial={reduceMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -4 }} transition={{ duration: reduceMotion ? 0 : .22 }}>
               <StoryCard story={lead} featured/>
               {remaining.length > 0 && <div className="mt-9 grid gap-x-7 gap-y-9 border-t border-[var(--line)] pt-7 lg:grid-cols-2">{remaining.map((story) => <StoryCard key={story.blog_id} story={story}/>)}</div>}
             </motion.div>
+            : error ? <motion.div key={`error-${active}`} initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} className="rounded-md border border-[var(--danger-border)] bg-[var(--danger-soft)] px-6 py-10 text-center"><h3 className="serif text-[25px]">Stories are taking a moment.</h3><p className="mx-auto mt-2 max-w-[390px] text-[14px] leading-6 text-[var(--text-secondary)]">This isn’t an empty feed—we couldn’t reach the story collection just now.</p><button type="button" onClick={() => void loadStories(active, sortMode)} className="btn-outline mt-5">Retry loading stories</button></motion.div>
             : <motion.div key={`empty-${active}`} initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} className="rounded-md border border-dashed border-[var(--border-strong)] px-6 py-12 text-center sm:px-12"><div aria-hidden="true" className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--terracotta-soft)] text-[var(--terracotta)]"><Sparkles size={19}/></div><h3 className="serif text-[25px]">The next good read is yours.</h3><p className="mx-auto mt-2 max-w-[390px] text-[14px] leading-6 text-[var(--text-secondary)]">There are no published stories here yet. Start a draft, or check back once writers share their first pieces.</p><Link href="/write" className="btn-primary mt-5">Write the first story <ArrowRight size={15}/></Link></motion.div>}
         </AnimatePresence>
       </section>
