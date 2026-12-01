@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
-import { ArrowLeft, Heart, MessageCircle, Send, Trash2 } from "runeicons-react";
+import { ArrowLeft, FilePenLine, Heart, MessageCircle, Send, Trash2 } from "runeicons-react";
 import StoryCodeBlock from "@/components/StoryCodeBlock";
 import StoryCard from "@/components/StoryCard";
 import MermaidDiagram from "@/components/MermaidDiagram";
@@ -15,6 +15,13 @@ import type { Story } from "@/types/blog";
 
 type Person = { _id?: string; personal_info?: { name?: string; username?: string; profile_img?: string } };
 type CommentItem = { _id: string; comment: string; commentedAt?: string; commented_by?: Person; children?: CommentItem[] };
+function getBlockLabel(block: Record<string, unknown>, data: Record<string, unknown>): string | undefined {
+  const candidates = [data.title, data.name, data.label, data.caption, block.title, block.name, block.label, block.caption];
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim()) return candidate.trim().slice(0, 120);
+  }
+  return undefined;
+}
 function Block({ block, storyTitle }: { block: Record<string, unknown>; storyTitle: string }) {
   const data = (block.data ?? {}) as Record<string, unknown>;
   const text = typeof data.text === "string" ? data.text : "";
@@ -26,8 +33,9 @@ function Block({ block, storyTitle }: { block: Record<string, unknown>; storyTit
   if (block.type === "list") { const items = Array.isArray(data.items) ? data.items as Array<string | { content?: string }> : []; const List = data.style === "ordered" ? "ol" : "ul"; return <List className={`my-6 space-y-2 pl-6 leading-8 ${data.style === "ordered" ? "list-decimal" : "list-disc"}`}>{items.map((item, index) => <li key={index} dangerouslySetInnerHTML={{ __html: typeof item === "string" ? item : item.content ?? "" }}/>)}</List>; }
   if (block.type === "code" || block.type === "mermaid") {
     const diagram = extractMermaidBlock(block);
-    if (diagram.isMermaid) return <MermaidDiagram source={diagram.source}/>;
-    return <StoryCodeBlock code={diagram.code || text.replace(/<[^>]*>/g, "")} language={data.language ?? data.lang ?? block.language ?? block.lang}/>;
+    const label = getBlockLabel(block, data);
+    if (diagram.isMermaid) return <MermaidDiagram source={diagram.source} label={label ?? "Mermaid diagram"}/>;
+    return <StoryCodeBlock code={diagram.code || text.replace(/<[^>]*>/g, "")} language={data.language ?? data.lang ?? block.language ?? block.lang} label={label}/>;
   }
   if (block.type === "delimiter") return <hr className="mx-auto my-8 max-w-[130px] border-0 border-t border-[var(--border-strong)]"/>;
   return text ? <p className="story-body my-5 text-[18px] leading-[1.8] text-[var(--ink-soft)] sm:text-[19px]" dangerouslySetInnerHTML={{ __html: text }}/> : null;
@@ -67,6 +75,8 @@ export default function StoryReader({ story, relatedStories = [] }: { story: Sto
   const [likeCount, setLikeCount] = useState(story.activity?.total_likes ?? 0);
   const [commentCount, setCommentCount] = useState(story.activity?.total_comments ?? 0);
   const [error, setError] = useState("");
+  const authorId = (story.author as { _id?: string } | undefined)?._id;
+  const canEditStory = Boolean(session?.user?.id && authorId && String(authorId) === session.user.id);
   const source = story.author as { personal_info?: { name?: string; username?: string } } | { name?: string; username?: string } | undefined;
   const author = (source && "personal_info" in source ? source.personal_info : source) as { name?: string; username?: string } | undefined;
   useEffect(() => {
@@ -161,7 +171,7 @@ export default function StoryReader({ story, relatedStories = [] }: { story: Sto
       <div aria-hidden="true" className="h-full origin-left bg-[var(--terracotta)] transition-[transform] duration-150" style={{ transform: `scaleX(${readingProgress / 100})` }}/>
     </div>
     <main className="shell pb-16 pt-6 sm:pb-20 sm:pt-8">
-    <Link href="/stories" className="inline-flex min-h-10 items-center gap-2 text-[12px] text-[var(--muted)] hover:text-[var(--terracotta)]"><ArrowLeft size={15}/> Back to stories</Link>
+    <Link href="/stories" className="inline-flex min-h-10 items-center gap-2 text-[12px] text-[var(--muted)] hover:text-[var(--terracotta)]"><ArrowLeft size={15}/> Back to stories</Link>{canEditStory && <Link href={`/write/${encodeURIComponent(story.blog_id)}`} aria-label={`Edit ${story.title}`} className="btn-outline ml-3 !min-h-[40px] !px-3"><FilePenLine size={15}/> Edit story</Link>}
     <div className="mx-auto mt-6 max-w-[850px] sm:mt-8"><div className="eyebrow mb-4">{story.tags?.[0] ?? "From the journal"}</div><h1 className="serif break-words text-[clamp(38px,6.4vw,74px)] leading-[1.02] tracking-[-.05em]">{story.title}</h1>
       {story.des && <p className="mt-5 max-w-[690px] text-[16px] leading-7 text-[var(--text-secondary)] sm:text-[17px] sm:leading-8">{story.des}</p>}
       <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--line)] pb-5 text-[12px] text-[var(--muted)] sm:pb-6">{author?.username && <Link href={`/user/${encodeURIComponent(author.username)}`} className="font-semibold text-[var(--ink-soft)] hover:text-[var(--terracotta)]">{author.name || author.username}</Link>}{story.publishedAt && <><span aria-hidden="true">·</span><time dateTime={story.publishedAt}>{new Date(story.publishedAt).toLocaleDateString("en", { month: "long", day: "numeric", year: "numeric" })}</time></>}<span aria-hidden="true">·</span><span>{readingMinutes} min read</span><span className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto sm:gap-3"><button type="button" onClick={toggleLike} disabled={likeBusy || sessionStatus === "loading" || Boolean(session?.user && !likeReady)} className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 transition-colors disabled:cursor-wait disabled:opacity-60 ${liked ? "text-[var(--danger)]" : "text-[var(--ink-soft)] hover:bg-[var(--surface-muted)]"}`} aria-pressed={liked === true} aria-label={likeLoadError ? "Like status unavailable" : liked ? "Unlike this story" : "Like this story"}><Heart size={16}/>{likeBusy ? "Saving…" : session?.user && !likeReady && !likeLoadError ? "Checking…" : likeCount}</button>{session?.user && likeLoadError && <button type="button" onClick={() => setLikeRetry((count) => count + 1)} className="min-h-9 rounded px-2 text-[11px] font-semibold text-[var(--danger)] underline" aria-label="Retry checking your like status">Retry</button>}<span className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3" aria-label={`${commentCount} comments`}><MessageCircle size={16}/>{commentCount}</span></span></div>

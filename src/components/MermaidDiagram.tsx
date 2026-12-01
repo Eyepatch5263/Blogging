@@ -40,7 +40,7 @@ function loadMermaidAssets(): Promise<MermaidAssets> {
   return assetsPromise!;
 }
 
-export default function MermaidDiagram({ source }: { source: string }) {
+export default function MermaidDiagram({ source, label = "Mermaid diagram" }: { source: string; label?: string }) {
   const reactId = useId();
   const diagramId = `inkwell-mermaid-${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const [state, setState] = useState<RenderState>({ source, kind: "loading" });
@@ -91,9 +91,7 @@ export default function MermaidDiagram({ source }: { source: string }) {
 
   return (
     <figure className="my-7 overflow-hidden rounded-md border border-[var(--line)] bg-[var(--surface)]">
-      <div className="border-b border-[var(--line)] px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-        Diagram
-      </div>
+      <figcaption className="border-b border-[var(--line)] px-4 py-2 text-[11px] font-semibold tracking-[0.08em] text-[var(--muted)]">{label}</figcaption>
       {currentState.kind === "loading" && (
         <div role="status" className="px-4 py-8 text-center text-sm text-[var(--muted)]">Rendering diagram…</div>
       )}
@@ -102,7 +100,7 @@ export default function MermaidDiagram({ source }: { source: string }) {
         {currentState.compatibilityFixed && <div role="status" className="border-b border-[var(--line)] bg-[var(--surface-muted)] px-4 py-2 text-xs text-[var(--text-secondary)]">Rendered with a compatibility correction for an older database-node label; the original source below is unchanged.</div>}
           <div
             role="img"
-            aria-label="Mermaid diagram"
+            aria-label={label}
             className="mermaid-diagram min-w-0 overflow-x-auto p-4 [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full"
             dangerouslySetInnerHTML={{ __html: currentState.svg }}
         />

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { codeHighlighter, normalizeCodeLanguage } from "@/lib/code-highlighting";
+import { codeHighlighter, codeLanguageOptions, normalizeCodeLanguage } from "@/lib/code-highlighting";
 
 type TokenNode = {
   type?: unknown;
@@ -28,8 +28,10 @@ function renderToken(node: unknown, key: string): ReactNode {
   return <span key={key} className={className || undefined}>{children}</span>;
 }
 
-export default function StoryCodeBlock({ code, language }: { code: string; language?: unknown }) {
+export default function StoryCodeBlock({ code, language, label }: { code: string; language?: unknown; label?: string }) {
   const normalizedLanguage = normalizeCodeLanguage(language);
+  const languageLabel = codeLanguageOptions.find((option) => option.value === normalizedLanguage)?.label ?? normalizedLanguage;
+  const blockLabel = label?.trim() || languageLabel || "Code block";
   let tokens: unknown[] = [{ type: "text", value: code }];
   if (code.length <= 100_000 && normalizedLanguage !== "plaintext" && normalizedLanguage !== "text" && normalizedLanguage !== "txt") {
     try {
@@ -44,11 +46,7 @@ export default function StoryCodeBlock({ code, language }: { code: string; langu
 
   return (
     <figure className="story-code-block my-6 min-w-0 max-w-full overflow-hidden rounded-[8px] border border-[var(--line)] bg-[var(--code-surface)]">
-      {normalizedLanguage && (
-        <figcaption className="border-b border-[var(--line)] px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-          {normalizedLanguage}
-        </figcaption>
-      )}
+      <figcaption className="border-b border-[var(--line)] px-4 py-2 text-[11px] font-semibold tracking-[0.08em] text-[var(--muted)]">{blockLabel}</figcaption>
       <pre className="max-w-full overflow-x-auto p-4 text-[13px] leading-[1.7] text-[var(--ink-soft)]"><code className={normalizedLanguage ? `language-${normalizedLanguage}` : undefined}>{tokens.map((token, index) => renderToken(token, `token-${index}`))}</code></pre>
     </figure>
   );
