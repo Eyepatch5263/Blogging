@@ -203,10 +203,10 @@ export default function StoryReader({ story, relatedStories = [] }: { story: Sto
     <div className="mx-auto mt-5 max-w-[800px] sm:mt-7"><div className="eyebrow mb-3 sm:mb-4">{story.tags?.[0] ?? "From the journal"}</div><h1 className="article-title serif break-words">{story.title}</h1>
       {story.des && <p className="article-deck text-[var(--text-secondary)]">{story.des}</p>}
       <div className="mt-5 border-b border-[var(--line)] pb-5 text-[12px] text-[var(--muted)] sm:mt-6 sm:pb-6">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          {author?.username && <Link href={`/user/${encodeURIComponent(author.username)}`} className="font-semibold text-[var(--ink-soft)] hover:text-[var(--terracotta)]">{author.name || author.username}</Link>}
-          {story.publishedAt && <><span aria-hidden="true">·</span><time dateTime={story.publishedAt}>{new Date(story.publishedAt).toLocaleDateString("en", { month: "long", day: "numeric", year: "numeric" })}</time></>}
-          <span aria-hidden="true">·</span><span>{readingMinutes} min read</span>
+        <div className="flex flex-nowrap items-center gap-x-2 whitespace-nowrap sm:gap-x-3">
+          {author?.username && <Link href={`/user/${encodeURIComponent(author.username)}`} className="min-w-0 max-w-[45%] truncate font-semibold text-[var(--ink-soft)] hover:text-[var(--terracotta)] sm:max-w-none">{author.name || author.username}</Link>}
+          {story.publishedAt && <><span aria-hidden="true" className="shrink-0">·</span><time className="shrink-0" dateTime={story.publishedAt}>{new Date(story.publishedAt).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" })}</time></>}
+          <span aria-hidden="true" className="shrink-0">·</span><span className="shrink-0">{readingMinutes} min read</span>
         </div>
         <div role="group" aria-label="Story actions" className="mt-3 flex flex-wrap items-center gap-1.5">
           <button type="button" onClick={toggleLike} disabled={likeBusy || sessionStatus === "loading" || Boolean(session?.user && !likeReady)} className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 transition-colors disabled:cursor-wait disabled:opacity-60 ${liked ? "text-[var(--danger)]" : "text-[var(--ink-soft)] hover:bg-[var(--surface-muted)]"}`} aria-pressed={liked === true} aria-label={likeLoadError ? "Like status unavailable" : liked ? "Unlike this story" : "Like this story"}><Heart size={16}/>{likeBusy ? "Saving…" : session?.user && !likeReady && !likeLoadError ? "Checking…" : likeCount !== null ? likeCount : null}</button>
