@@ -38,7 +38,7 @@ function Block({ block, storyTitle, blockIndex }: { block: Record<string, unknow
     return <StoryCodeBlock code={diagram.code || text.replace(/<[^>]*>/g, "")} language={data.language ?? data.lang ?? block.language ?? block.lang} label={label}/>;
   }
   if (block.type === "delimiter") return <hr className="mx-auto my-8 max-w-[130px] border-0 border-t border-[var(--border-strong)]"/>;
-  return text ? <p className="story-body my-5 text-[18px] leading-[1.8] text-[var(--ink-soft)] sm:text-[19px]" dangerouslySetInnerHTML={{ __html: text }}/> : null;
+  return text ? <p dangerouslySetInnerHTML={{ __html: text }}/> : null;
 }
 function StoryBlocks({ blocks, storyTitle }: { blocks: Array<Record<string, unknown>>; storyTitle: string }) {
   const rendered: React.ReactNode[] = [];
@@ -200,9 +200,9 @@ export default function StoryReader({ story, relatedStories = [] }: { story: Sto
     </div>
     <main className="shell pb-16 pt-6 sm:pb-20 sm:pt-8">
     <Link href="/stories" className="inline-flex min-h-11 items-center gap-2 text-[12px] text-[var(--muted)] hover:text-[var(--terracotta)]"><ArrowLeft size={15}/> Back to stories</Link>
-    <div className="mx-auto mt-6 max-w-[850px] sm:mt-8"><div className="eyebrow mb-4">{story.tags?.[0] ?? "From the journal"}</div><h1 className="serif break-words text-[clamp(38px,6.4vw,74px)] leading-[1.02] tracking-[-.05em]">{story.title}</h1>
-      {story.des && <p className="mt-5 max-w-[690px] text-[16px] leading-7 text-[var(--text-secondary)] sm:text-[17px] sm:leading-8">{story.des}</p>}
-      <div className="mt-6 border-b border-[var(--line)] pb-5 text-[12px] text-[var(--muted)] sm:pb-6">
+    <div className="mx-auto mt-5 max-w-[800px] sm:mt-7"><div className="eyebrow mb-3 sm:mb-4">{story.tags?.[0] ?? "From the journal"}</div><h1 className="article-title serif break-words">{story.title}</h1>
+      {story.des && <p className="article-deck text-[var(--text-secondary)]">{story.des}</p>}
+      <div className="mt-5 border-b border-[var(--line)] pb-5 text-[12px] text-[var(--muted)] sm:mt-6 sm:pb-6">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {author?.username && <Link href={`/user/${encodeURIComponent(author.username)}`} className="font-semibold text-[var(--ink-soft)] hover:text-[var(--terracotta)]">{author.name || author.username}</Link>}
           {story.publishedAt && <><span aria-hidden="true">·</span><time dateTime={story.publishedAt}>{new Date(story.publishedAt).toLocaleDateString("en", { month: "long", day: "numeric", year: "numeric" })}</time></>}
@@ -232,7 +232,7 @@ export default function StoryReader({ story, relatedStories = [] }: { story: Sto
         <nav aria-label="Table of contents" className="mt-2 border-t border-[var(--line)] pt-2"><ol className="grid gap-1">{headings.map((heading) => <li key={heading.id} style={{ paddingInlineStart: `${(heading.level - 2) * 12}px` }}><a href={`#${heading.id}`} aria-current={activeHeading === heading.id ? "location" : undefined} className="block min-h-11 rounded px-2 py-3 text-[12px] leading-5 text-[var(--muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--terracotta)] aria-[current=location]:font-semibold aria-[current=location]:text-[var(--terracotta)]">{heading.label}</a></li>)}</ol></nav>
       </details>}
       {story.banner && <img src={story.banner} alt={`Cover image for ${story.title}`} className="mt-6 max-h-[510px] w-full rounded-[5px] object-cover sm:mt-7"/>}
-      <article id="story-content" ref={articleRef} className="story-body mx-auto mt-7 max-w-[720px] sm:mt-9"><StoryBlocks blocks={story.content?.blocks ?? []} storyTitle={story.title}/></article>
+      <article id="story-content" ref={articleRef} className="story-body mx-auto mt-7 sm:mt-9"><StoryBlocks blocks={story.content?.blocks ?? []} storyTitle={story.title}/></article>
       <section className="mx-auto mt-10 max-w-[690px] border-t border-[var(--line)] pt-7 sm:mt-12"><div className="eyebrow">The conversation</div><h2 className="serif mt-2 text-[27px] sm:text-[28px]">A note from you</h2><form onSubmit={addComment} className="mt-4">{replyTo && <div className="mb-2 flex items-center justify-between gap-3 text-[11px] text-[var(--muted)]"><span>Replying to a reader</span><button type="button" className="min-h-9 shrink-0 px-2 text-[var(--terracotta)] underline" onClick={() => setReplyTo(null)}>Cancel reply</button></div>}<label htmlFor="story-comment" className="sr-only">{replyTo ? "Write a reply" : "Write a comment"}</label><textarea id="story-comment" aria-describedby="comment-guidance" className="field min-h-[108px] resize-y" value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={replyTo ? "Write a thoughtful reply…" : "Add to the conversation…"} maxLength={4000}/><div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p id="comment-guidance" className="text-[11px] text-[var(--muted)]">Keep it thoughtful and kind.</p><button className="btn-primary !min-h-[40px]" disabled={!draft.trim() || commentBusy}>{commentBusy ? "Sending…" : "Send note"} <Send size={14}/></button></div></form>{error && <p role="alert" className="mt-3 rounded-md border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3 py-2 text-[12px] text-[var(--danger)]">{error}</p>}
         {commentsLoading ? <p role="status" className="mt-6 text-sm text-[var(--muted)]">Loading the conversation…</p> : commentsError ? <div role="alert" className="mt-6 flex flex-wrap items-center gap-3 text-sm text-[var(--danger)]"><span>{commentsError}</span><button type="button" className="min-h-10 rounded px-2 font-semibold underline" onClick={() => { setCommentsLoading(true); setCommentsRetry((count) => count + 1); }}>Retry</button></div> : comments.length ? <div className="mt-6 divide-y divide-[var(--line)]">{comments.map((comment) => commentRow(comment))}</div> : <p className="mt-6 border-t border-[var(--line)] py-5 text-sm text-[var(--muted)]">No notes yet. Start a thoughtful conversation.</p>}
       </section>

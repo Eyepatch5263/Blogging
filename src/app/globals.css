@@ -114,6 +114,8 @@ img { max-width: 100%; }
 .story-cover img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s cubic-bezier(.2,.75,.2,1); }
 .story-card:hover .story-cover img { transform: scale(1.02); }
 .icon-wrap { display: inline-flex; align-items: center; justify-content: center; }
+.article-title { max-width: 18ch; font-size: clamp(2.35rem, calc(4.1vw + 1rem), 4.5rem); line-height: 1.02; letter-spacing: -.045em; text-wrap: balance; }
+.article-deck { max-width: 62ch; margin-top: 1.15rem; font-size: clamp(1rem, calc(.4vw + .9rem), 1.2rem); line-height: 1.65; }
 .btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; border: 1px solid var(--terracotta-fill); border-radius: 8px; padding: 0 19px; background: var(--terracotta-fill); color: var(--button-foreground); font-size: 13px; font-weight: 650; transition: background .18s ease, border-color .18s ease, transform .18s ease; }
 .btn-primary:hover { border-color: var(--terracotta-fill-hover); background: var(--terracotta-fill-hover); transform: translateY(-1px); }
 .btn-primary:disabled, .btn-outline:disabled { cursor: wait; opacity: .58; }
@@ -132,9 +134,10 @@ img { max-width: 100%; }
 .surface { border: 1px solid var(--line); background: var(--surface); }
 .editorial-rule { border-color: var(--line); }
 .skeleton-shape { background: linear-gradient(105deg, var(--surface-muted) 15%, var(--line) 48%, var(--surface-muted) 82%); }
-.story-body { max-width: 720px; overflow-wrap: anywhere; font-size: clamp(17px, 1.2vw, 19px); line-height: 1.82; }
-.story-body > * + * { margin-top: 1.25rem; }
-.story-body h2, .story-body h3, .story-body h4 { margin-top: 2.2rem; color: var(--ink); font-family: var(--font-display); font-weight: 500; line-height: 1.2; }
+.story-body { width: 100%; max-width: min(720px, 70ch); overflow-wrap: anywhere; font-size: clamp(17px, calc(.55vw + 15px), 19px); line-height: 1.82; }
+.story-body > * + * { margin-top: 1.45rem; }
+.story-body > p { margin-block: 1.35rem; font-size: inherit; line-height: inherit; }
+.story-body h2, .story-body h3, .story-body h4 { margin-top: 2.5rem; color: var(--ink); font-family: var(--font-display); font-weight: 500; line-height: 1.2; }
 .story-body h2 { font-size: clamp(1.6rem, 5vw, 1.9rem); }
 .story-body h3 { font-size: clamp(1.35rem, 4vw, 1.55rem); }
 .story-body h4 { font-size: 1.25rem; }
