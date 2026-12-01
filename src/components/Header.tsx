@@ -16,6 +16,7 @@ export default function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const reduceMotion = useReducedMotion();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const isHome = pathname === "/";
 
   const submitSearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -38,52 +39,66 @@ export default function Header() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [mobileOpen]);
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  const navClass = (href: string) => `${isActive(href) ? "font-semibold text-[var(--ink)]" : "text-[var(--ink-soft)]"} transition-colors hover:text-[var(--terracotta)]`;
+  const navClass = (href: string) => `masthead-link ${isActive(href) ? "is-current" : ""}`;
+  const searchForm = <form onSubmit={submitSearch} role="search" className="masthead-search">
+    <Search size={16} aria-hidden="true"/>
+    <input aria-label="Search stories and writers" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search stories, writers…"/>
+    <button type="submit" aria-label="Submit search"><ArrowRight size={16}/></button>
+  </form>;
+  const accountActions = <div className="masthead-account">
+    <ThemeToggle/>
+    {session?.user ? <>
+      <Link href={profileHref} className="masthead-profile" aria-label="Your profile">{session.user.image ? <img src={session.user.image} alt=""/> : <CircleUser size={18}/>}</Link>
+      <button type="button" onClick={() => signOut({ callbackUrl: "/" })} className="masthead-signout">Sign out</button>
+    </> : <>
+      <Link href="/signin" className="masthead-signin">Sign in</Link>
+      <Link href="/signup" className="btn-primary masthead-join">Join Inkwell</Link>
+    </>}
+  </div>;
 
-  return <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--paper)]">
-    <div className="shell flex min-h-[68px] items-center gap-4 sm:gap-7">
-      <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="Inkwell home" onClick={closeMenu}>
-        <span className="flex h-9 w-9 items-center justify-center rounded-[8px] bg-[var(--terracotta-fill)] text-[var(--button-foreground)]"><BookBookmark size={18}/></span>
-        <span className="serif text-[24px] font-semibold tracking-[-.04em]">inkwell</span>
-      </Link>
-      <nav className="hidden items-center gap-5 text-[13px] lg:flex" aria-label="Main navigation">
+  return <header className={`global-header ${isHome ? "global-header--front" : "global-header--section"}`}>
+    {isHome ? <>
+      <div className="front-masthead shell">
+        <div className="front-masthead__topline"><span>AN INDEPENDENT JOURNAL</span><span>STORIES WORTH YOUR TIME</span></div>
+        <Link href="/" className="front-masthead__brand" aria-label="Inkwell home" onClick={closeMenu}>
+          <span className="front-masthead__mark" aria-hidden="true"><BookBookmark size={25}/></span>
+          <span>Inkwell</span>
+        </Link>
+        <p className="front-masthead__tagline">A little room to think.</p>
+        <div className="front-masthead__navigation">
+          <nav className="masthead-links" aria-label="Main navigation">
+            <Link className={navClass("/stories")} href="/stories" aria-current={isActive("/stories") ? "page" : undefined}>Explore</Link>
+            <Link className={navClass("/write")} href="/write" aria-current={isActive("/write") ? "page" : undefined}>Write</Link>
+          </nav>
+          {searchForm}
+          {accountActions}
+        </div>
+      </div>
+      <div className="global-header__mobile shell">
+        <Link href="/" className="global-header__mobile-brand" aria-label="Inkwell home" onClick={closeMenu}><BookBookmark size={19} aria-hidden="true"/><span>Inkwell</span><small>A little room to think.</small></Link>
+        <div className="global-header__mobile-actions"><ThemeToggle/><button ref={menuButtonRef} type="button" onClick={() => setMobileOpen((open) => !open)} aria-label={mobileOpen ? "Close menu" : "Open menu"} aria-expanded={mobileOpen} aria-controls="mobile-navigation">{mobileOpen ? <X size={18}/> : <Menu size={18}/>}</button></div>
+      </div>
+    </> : <div className="global-header__bar shell">
+      <Link href="/" className="global-header__section-brand" aria-label="Inkwell home" onClick={closeMenu}><BookBookmark size={19} aria-hidden="true"/><span>Inkwell</span></Link>
+      <nav className="masthead-links global-header__section-links" aria-label="Main navigation">
         <Link className={navClass("/stories")} href="/stories" aria-current={isActive("/stories") ? "page" : undefined}>Explore</Link>
         <Link className={navClass("/write")} href="/write" aria-current={isActive("/write") ? "page" : undefined}>Write</Link>
       </nav>
-      <form onSubmit={submitSearch} role="search" className="ml-auto hidden h-10 min-w-0 items-center gap-2 rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3.5 focus-within:border-[var(--focus-ring)] focus-within:ring-2 focus-within:ring-[var(--terracotta-soft)] lg:flex lg:w-[min(300px,30vw)]">
-        <span className="text-[var(--muted)]"><Search size={16}/></span>
-        <input aria-label="Search stories and writers" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search stories, writers…" className="min-w-0 flex-1 bg-transparent text-[12px] outline-none placeholder:text-[var(--text-tertiary)]"/>
-        <button type="submit" aria-label="Submit search" className="icon-wrap min-h-9 min-w-9 rounded text-[var(--muted)] transition-colors hover:text-[var(--terracotta)]"><ArrowRight size={16}/></button>
-      </form>
-      <div className="hidden items-center gap-3 lg:flex">
-        <ThemeToggle/>
-        {session?.user ? <>
-          <Link href={profileHref} className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-[var(--line)] bg-[var(--surface-muted)] text-[var(--terracotta)]" aria-label="Your profile">{session.user.image ? <img src={session.user.image} alt="" className="h-full w-full object-cover"/> : <CircleUser size={17}/>}</Link>
-          <button onClick={() => signOut({ callbackUrl: "/" })} className="text-[12px] text-[var(--muted)] hover:text-[var(--ink)]">Sign out</button>
-        </> : <>
-          <Link href="/signin" className="text-[13px] font-medium text-[var(--ink-soft)] hover:text-[var(--terracotta)]">Sign in</Link>
-          <Link href="/signup" className="btn-primary !min-h-[38px] !px-4">Join Inkwell</Link>
-        </>}
-      </div>
-      <ThemeToggle className="ml-auto lg:hidden"/>
-      <button ref={menuButtonRef} type="button" onClick={() => setMobileOpen((open) => !open)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] text-[var(--ink-soft)] transition-colors hover:bg-[var(--surface-muted)] lg:hidden" aria-label={mobileOpen ? "Close menu" : "Open menu"} aria-expanded={mobileOpen} aria-controls="mobile-navigation">
-        {mobileOpen ? <X size={18}/> : <Menu size={18}/>}
-      </button>
-    </div>
+      {searchForm}
+      <div className="global-header__section-account">{accountActions}</div>
+      <div className="global-header__mobile-actions global-header__section-mobile"><ThemeToggle/><button ref={menuButtonRef} type="button" onClick={() => setMobileOpen((open) => !open)} aria-label={mobileOpen ? "Close menu" : "Open menu"} aria-expanded={mobileOpen} aria-controls="mobile-navigation">{mobileOpen ? <X size={18}/> : <Menu size={18}/>}</button></div>
+    </div>}
     <AnimatePresence initial={false}>
-      {mobileOpen && <motion.nav id="mobile-navigation" aria-label="Mobile navigation" initial={reduceMotion ? false : { opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={reduceMotion ? undefined : { opacity: 0, height: 0 }} transition={{ duration: reduceMotion ? 0 : .18, ease: "easeOut" }} className="overflow-hidden border-t border-[var(--line)] lg:hidden">
-        <div className="shell grid gap-1 py-3">
-          <form onSubmit={submitSearch} role="search" className="field flex min-h-11 items-center gap-2 !rounded-[10px]">
-            <Search size={16}/><input aria-label="Search stories and writers" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search stories and writers…" className="min-w-0 flex-1 bg-transparent text-sm outline-none"/>
-            <button type="submit" aria-label="Submit search" className="icon-wrap h-11 w-11 shrink-0 rounded-full hover:bg-[var(--surface-muted)]"><ArrowRight size={16}/></button>
-          </form>
-          <Link onClick={closeMenu} href="/stories" aria-current={isActive("/stories") ? "page" : undefined} className={`min-h-11 rounded-[10px] px-3 py-3 text-sm hover:bg-[var(--surface-muted)] ${isActive("/stories") ? "bg-[var(--surface-muted)] font-semibold text-[var(--ink)]" : "text-[var(--ink-soft)]"}`}>Explore stories</Link>
-          <Link onClick={closeMenu} href="/write" aria-current={isActive("/write") ? "page" : undefined} className={`min-h-11 rounded-[10px] px-3 py-3 text-sm hover:bg-[var(--surface-muted)] ${isActive("/write") ? "bg-[var(--surface-muted)] font-semibold text-[var(--ink)]" : "text-[var(--ink-soft)]"}`}>Write a story</Link>
+      {mobileOpen && <motion.nav id="mobile-navigation" aria-label="Mobile navigation" initial={reduceMotion ? false : { opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={reduceMotion ? undefined : { opacity: 0, height: 0 }} transition={{ duration: reduceMotion ? 0 : .18, ease: "easeOut" }} className="global-header__mobile-nav">
+        <div className="shell global-header__mobile-nav-inner">
+          <form onSubmit={submitSearch} role="search" className="mobile-search"><Search size={16} aria-hidden="true"/><input aria-label="Search stories and writers" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search stories and writers…"/><button type="submit" aria-label="Submit search"><ArrowRight size={16}/></button></form>
+          <Link onClick={closeMenu} href="/stories" aria-current={isActive("/stories") ? "page" : undefined}>Explore stories</Link>
+          <Link onClick={closeMenu} href="/write" aria-current={isActive("/write") ? "page" : undefined}>Write a story</Link>
           {session?.user ? <>
-            <Link onClick={closeMenu} href="/dashboard" className="rounded-[10px] px-3 py-3 text-sm hover:bg-[var(--surface-muted)]">Your stories</Link>
-            <Link onClick={closeMenu} href={profileHref} className="rounded-[10px] px-3 py-3 text-sm hover:bg-[var(--surface-muted)]">Your profile</Link>
-            <button onClick={() => { closeMenu(); void signOut({ callbackUrl: "/" }); }} className="rounded-[10px] px-3 py-3 text-left text-sm text-[var(--muted)] hover:bg-[var(--surface-muted)]">Sign out</button>
-          </> : <div className="grid grid-cols-2 gap-2 py-2"><Link onClick={closeMenu} href="/signin" className="btn-outline">Sign in</Link><Link onClick={closeMenu} href="/signup" className="btn-primary">Join Inkwell</Link></div>}
+            <Link onClick={closeMenu} href="/dashboard">Your stories</Link>
+            <Link onClick={closeMenu} href={profileHref}>Your profile</Link>
+            <button type="button" onClick={() => { closeMenu(); void signOut({ callbackUrl: "/" }); }}>Sign out</button>
+          </> : <div className="global-header__mobile-auth"><Link onClick={closeMenu} href="/signin" className="btn-outline">Sign in</Link><Link onClick={closeMenu} href="/signup" className="btn-primary">Join Inkwell</Link></div>}
         </div>
       </motion.nav>}
     </AnimatePresence>

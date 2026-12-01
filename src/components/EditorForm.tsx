@@ -180,7 +180,7 @@ export default function EditorForm({ story }: { story?: Story }) {
         ? dirty ? "Unpublished changes" : "Published · use Publish to update"
         : dirty ? "Unsaved changes" : storyId ? "Draft saved" : "Autosave begins with your title");
 
-  return <main className="shell w-full min-w-0 max-w-[800px] pb-16 pt-4 sm:pb-20 sm:pt-8">
+  return <main className="writing-studio shell w-full min-w-0 max-w-[800px] pb-16 pt-4 sm:pb-20 sm:pt-8">
     <h1 className="sr-only">Writing studio</h1>
     <header className="flex min-w-0 flex-col gap-3 border-b border-[var(--line)] pb-4 sm:flex-row sm:items-center sm:justify-between">
       <Link href="/dashboard" className="inline-flex min-h-10 w-fit items-center gap-2 text-[12px] text-[var(--muted)] transition-colors hover:text-[var(--terracotta)]"><ArrowLeft size={15}/> Your stories</Link>

@@ -9,27 +9,43 @@ function authorOf(story: Story): Author {
   if ("personal_info" in author && author.personal_info) return author.personal_info;
   return author as Author;
 }
+
 function readingTime(story: Story) {
   const words = countStoryWords(story.content?.blocks);
   return `${Math.max(1, estimateReadingMinutes(words))} min read`;
 }
+
+function publicationDate(value?: string) {
+  if (!value) return "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" }).format(date);
+}
+
 export default function StoryCard({ story, featured = false }: { story: Story; featured?: boolean }) {
   const author = authorOf(story);
-  const cover = story.banner || "/editorial-cover.png";
-  return <article className={`story-card group min-w-0 ${featured ? "grid gap-4 sm:grid-cols-[1.12fr_.88fr] sm:items-center sm:gap-7" : "grid gap-4 sm:grid-cols-[150px_1fr] sm:gap-5"}`}>
-    <Link href={`/blog/${encodeURIComponent(story.blog_id)}`} className="story-cover order-2 aspect-[3/2] rounded-[10px] sm:order-1" aria-label={`Read ${story.title}`}><img src={cover} alt="" loading="lazy"/></Link>
-    <div className={`order-1 min-w-0 sm:order-2 ${featured ? "py-1" : ""}`}>
-      <div className="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-[var(--muted)]">
-        {story.tags?.slice(0, 1).map((tag) => <Link key={tag} href={`/search/${encodeURIComponent(tag)}`} className="tag !py-1">{tag}</Link>)}
-        {author.username ? <Link href={`/user/${encodeURIComponent(author.username)}`} className="font-semibold text-[var(--ink-soft)] hover:text-[var(--terracotta)] hover:underline">{author.name || author.username}</Link> : author.name && <span className="font-semibold text-[var(--ink-soft)]">{author.name}</span>}
-        {story.publishedAt && <time dateTime={story.publishedAt}>{new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(new Date(story.publishedAt))}</time>}
+  const href = `/blog/${encodeURIComponent(story.blog_id)}`;
+  const tag = story.tags?.[0];
+  const date = publicationDate(story.publishedAt);
+
+  return <article className={`story-card ${featured ? "story-card--feature" : "story-card--standard"}`}>
+    <Link href={href} className="story-card__cover" aria-label={`Read ${story.title}`}>
+      {story.banner ? <img src={story.banner} alt="" loading="lazy"/> : <span className="story-cover-placeholder" aria-hidden="true"><span className="story-cover-placeholder__wordmark">Inkwell</span><span className="story-cover-placeholder__rule"/><span className="story-cover-placeholder__note">A little room to think.</span></span>}
+    </Link>
+    <div className="story-card__copy">
+      <div className="story-card__overline">
+        {tag ? <Link href={`/search/${encodeURIComponent(tag)}`} className="story-card__category">{tag}</Link> : <span className="story-card__category">From the journal</span>}
+        {featured && <span className="story-card__feature-label">Cover story</span>}
       </div>
-      <Link href={`/blog/${encodeURIComponent(story.blog_id)}`} className="block"><h2 className={`serif max-w-[24ch] break-words font-medium leading-[1.08] tracking-[-.035em] transition-colors group-hover:text-[var(--terracotta)] ${featured ? "text-[clamp(29px,4vw,44px)]" : "text-[23px] sm:text-[24px]"}`}>{story.title}</h2></Link>
-      {story.des && <p className={`mt-2 max-w-[58ch] text-[var(--text-secondary)] ${featured ? "line-clamp-3 text-[14px] leading-6 sm:line-clamp-none sm:mt-3 sm:text-[15px] sm:leading-7" : "line-clamp-2 text-[13px] leading-6"}`}>{story.des}</p>}
-      <div className="mt-4 flex flex-wrap items-center gap-2.5">
-        <span className="inline-flex items-center gap-1.5 text-[12px] text-[var(--muted)]"><Clock size={13}/>{readingTime(story)}</span>
-        {!featured && typeof story.activity?.total_likes === "number" && <span className="ml-auto inline-flex items-center gap-1.5 text-[12px] text-[var(--muted)]"><Heart size={14}/>{story.activity.total_likes}</span>}
-        {featured && <Link href={`/blog/${encodeURIComponent(story.blog_id)}`} className="mt-2 inline-flex items-center gap-2 text-[13px] font-semibold text-[var(--terracotta)]">Read story <ArrowUpRight size={15}/></Link>}
+      <Link href={href} className="story-card__title-link"><h2 className="serif story-card__title">{story.title}</h2></Link>
+      {story.des && <p className="story-card__excerpt">{story.des}</p>}
+      <div className="story-card__details">
+        <div className="story-card__byline">
+          {author.username ? <Link href={`/user/${encodeURIComponent(author.username)}`} className="story-card__author">{author.name || author.username}</Link> : author.name ? <span className="story-card__author">{author.name}</span> : null}
+          {date && <time dateTime={story.publishedAt} className="story-card__date">{date}</time>}
+          <span className="story-card__reading"><Clock size={13}/>{readingTime(story)}</span>
+          {!featured && typeof story.activity?.total_likes === "number" && <span className="story-card__likes"><Heart size={13}/>{story.activity.total_likes}</span>}
+        </div>
+        {featured && <Link href={href} className="story-card__continue">Read the story <ArrowUpRight size={15}/></Link>}
       </div>
     </div>
   </article>;
