@@ -90,7 +90,8 @@ export default function RichEditor({ initialBlocks, onChange, onDirtyChange, rea
     onCreate: ({ editor: instance }) => onChange(instance.getJSON()),
     onUpdate: ({ editor: instance }) => { onChange(instance.getJSON()); onDirtyChange?.(); },
   });
-  const activeCodeLanguage = useEditorState({ editor, selector: ({ editor: instance }) => instance?.isActive("codeBlock") ? String(instance.getAttributes("codeBlock").language ?? "") : "" }) ?? "";
+  const toolbarState = useEditorState({ editor, selector: ({ editor: instance }) => instance ? { bold: instance.isActive("bold"), italic: instance.isActive("italic"), underline: instance.isActive("underline"), strike: instance.isActive("strike"), heading1: instance.isActive("heading", { level: 1 }), heading2: instance.isActive("heading", { level: 2 }), paragraph: instance.isActive("paragraph"), bulletList: instance.isActive("bulletList"), orderedList: instance.isActive("orderedList"), blockquote: instance.isActive("blockquote"), codeBlock: instance.isActive("codeBlock"), table: instance.isActive("table"), link: instance.isActive("link"), language: instance.isActive("codeBlock") ? String(instance.getAttributes("codeBlock").language ?? "") : "" } : null });
+  const activeCodeLanguage = toolbarState?.language ?? "";
   const chooseCodeLanguage = (language: string) => {
     if (!editor) return;
     const attributes = { language };
@@ -129,24 +130,24 @@ export default function RichEditor({ initialBlocks, onChange, onDirtyChange, rea
     try { const response = await fetch("/api/v1/editor", { method: "POST", body: form }); const result = await response.json(); if (!response.ok || !result.file?.url) throw new Error(result.error || "Image upload is not available yet."); editor.chain().focus().setImage({ src: result.file.url, alt: file.name }).run(); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Image upload failed."); }
   };
-  const button = (label: string, title: string, action: () => void, active = false) => <button type="button" key={label} title={title} aria-label={title} aria-pressed={active} onClick={action} disabled={!editor || readOnly} className={`min-h-10 min-w-10 shrink-0 rounded px-2 text-xs font-semibold transition-colors hover:bg-[var(--terracotta-soft)] disabled:opacity-40 sm:h-8 sm:min-h-8 sm:min-w-8 ${active ? "bg-[var(--terracotta-soft)] text-[var(--terracotta)]" : "text-[var(--ink-soft)]"}`}>{label}</button>;
+  const button = (label: string, title: string, action: () => void, active?: boolean) => <button type="button" key={label} title={title} aria-label={title} aria-pressed={active} onClick={action} disabled={!editor || readOnly} className={`min-h-11 min-w-11 shrink-0 rounded px-2 text-xs font-semibold transition-colors hover:bg-[var(--terracotta-soft)] disabled:opacity-40 sm:min-h-10 sm:min-w-10 ${active ? "bg-[var(--terracotta-soft)] text-[var(--terracotta)]" : "text-[var(--ink-soft)]"}`}>{label}</button>;
   if (!editor) return <div className="writing-surface w-full min-w-0 max-w-full min-h-[380px] rounded-[10px] border border-[var(--border-strong)] bg-[var(--surface)]" aria-label="Story editor"/>;
   return <section className="writing-surface w-full min-w-0 max-w-full rounded-[10px] border border-[var(--border-strong)] bg-[var(--surface)]" aria-label="Story editor">
     <div role="toolbar" aria-label="Story formatting" className="sticky top-[72px] z-10 flex flex-wrap items-center gap-1.5 border-b border-[var(--line)] bg-[var(--surface)] p-2.5">
-      {button("B", "Bold", () => editor.chain().focus().toggleBold().run(), editor.isActive("bold"))}
-      {button("I", "Italic", () => editor.chain().focus().toggleItalic().run(), editor.isActive("italic"))}
-      {button("U", "Underline", () => editor.chain().focus().toggleUnderline().run(), editor.isActive("underline"))}
-      {button("S", "Strikethrough", () => editor.chain().focus().toggleStrike().run(), editor.isActive("strike"))}
+      {button("B", "Bold", () => editor.chain().focus().toggleBold().run(), toolbarState?.bold)}
+      {button("I", "Italic", () => editor.chain().focus().toggleItalic().run(), toolbarState?.italic)}
+      {button("U", "Underline", () => editor.chain().focus().toggleUnderline().run(), toolbarState?.underline)}
+      {button("S", "Strikethrough", () => editor.chain().focus().toggleStrike().run(), toolbarState?.strike)}
       <span aria-hidden="true" className="mx-1 hidden h-5 w-px bg-[var(--border-strong)] sm:block"/>
-      {button("H1", "Large heading", () => editor.chain().focus().toggleHeading({ level: 1 }).run(), editor.isActive("heading", { level: 1 }))}
-      {button("H2", "Section heading", () => editor.chain().focus().toggleHeading({ level: 2 }).run(), editor.isActive("heading", { level: 2 }))}
-      {button("¶", "Paragraph", () => editor.chain().focus().setParagraph().run(), editor.isActive("paragraph"))}
-      {button("• List", "Bulleted list", () => editor.chain().focus().toggleBulletList().run(), editor.isActive("bulletList"))}
-      {button("1. List", "Numbered list", () => editor.chain().focus().toggleOrderedList().run(), editor.isActive("orderedList"))}
-      {button("❝", "Quote", () => editor.chain().focus().toggleBlockquote().run(), editor.isActive("blockquote"))}
-      {button("</>", "Code block", () => editor.chain().focus().toggleCodeBlock().run(), editor.isActive("codeBlock"))}
-      {button("▦ Table", "Insert a table with a header row", () => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(), editor.isActive("table"))}
-      {editor.isActive("table") && <>
+      {button("H1", "Large heading", () => editor.chain().focus().toggleHeading({ level: 1 }).run(), toolbarState?.heading1)}
+      {button("H2", "Section heading", () => editor.chain().focus().toggleHeading({ level: 2 }).run(), toolbarState?.heading2)}
+      {button("¶", "Paragraph", () => editor.chain().focus().setParagraph().run(), toolbarState?.paragraph)}
+      {button("• List", "Bulleted list", () => editor.chain().focus().toggleBulletList().run(), toolbarState?.bulletList)}
+      {button("1. List", "Numbered list", () => editor.chain().focus().toggleOrderedList().run(), toolbarState?.orderedList)}
+      {button("❝", "Quote", () => editor.chain().focus().toggleBlockquote().run(), toolbarState?.blockquote)}
+      {button("</>", "Code block", () => editor.chain().focus().toggleCodeBlock().run(), toolbarState?.codeBlock)}
+      {button("▦ Table", "Insert a table with a header row", () => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run())}
+      {toolbarState?.table && <>
         {button("+ Row", "Add a row after this one", () => editor.chain().focus().addRowAfter().run())}
         {button("+ Column", "Add a column after this one", () => editor.chain().focus().addColumnAfter().run())}
         {button("− Row", "Delete this row", () => editor.chain().focus().deleteRow().run())}
@@ -159,7 +160,7 @@ export default function RichEditor({ initialBlocks, onChange, onDirtyChange, rea
           {codeLanguageOptions.map((language) => <option key={language.value || "auto"} value={language.value}>{language.label}</option>)}
         </select>
       </label>
-      {button("↗ Link", "Add or edit a link", () => openUrlDialog("link"), editor.isActive("link"))}
+      {button("↗ Link", "Add or edit a link", () => openUrlDialog("link"), toolbarState?.link)}
       {button("Image", "Insert image from a URL", () => openUrlDialog("image"))}
       {button("Upload", "Upload an image", () => fileRef.current?.click())}
       {button("↶", "Undo", () => editor.chain().focus().undo().run())}

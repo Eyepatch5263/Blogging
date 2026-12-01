@@ -35,11 +35,13 @@ export default function EditorForm({ story }: { story?: Story }) {
   const failedRevision = useRef<number | null>(null);
   const savingRef = useRef(false);
   const coverFileRef = useRef<HTMLInputElement>(null);
-  const titleInputRef = useRef<HTMLInputElement>(null);
+  const titleInputRef = useRef<HTMLTextAreaElement>(null);
   const topicInputRef = useRef<HTMLInputElement>(null);
   const autosaveEnabled = !story || story.draft !== false;
   const words = editorText(content).trim().split(/\s+/u).filter(Boolean).length;
   const minutes = estimateReadingMinutes(words);
+  const topics = tagText.split(",").map((tag) => tag.trim()).filter(Boolean);
+  const topicError = topics.length > 10 ? "Choose no more than 10 topics." : topics.some((tag) => tag.length > 40) ? "Each topic must be 40 characters or fewer." : "";
 
   const markDirty = () => {
     revision.current += 1;
@@ -95,6 +97,11 @@ export default function EditorForm({ story }: { story?: Story }) {
       titleInputRef.current?.focus();
       return;
     }
+    if (topicError) {
+      setError(topicError);
+      topicInputRef.current?.focus();
+      return;
+    }
     if (!draft) {
       const blocks = toEditorJS(content).blocks;
       const hasBody = Boolean(content?.content?.some((node) => node.type === "image" ? Boolean(node.attrs?.src) : editorText(node).trim()));
@@ -117,7 +124,7 @@ export default function EditorForm({ story }: { story?: Story }) {
           des,
           banner,
           content: toEditorJS(content),
-          tags: tagText.split(",").map((tag) => tag.trim()).filter(Boolean),
+          tags: topics,
           draft,
           ...(storyId ? { id: storyId } : {}),
         }),
@@ -181,9 +188,9 @@ export default function EditorForm({ story }: { story?: Story }) {
         <span role="status" aria-live="polite" className="min-w-0 text-[11px] text-[var(--muted)]">{saveStatus}</span>
         <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex">
           {story && !story.draft
-            ? <Link href={`/blog/${encodeURIComponent(story.blog_id)}`} target="_blank" rel="noreferrer" className="btn-outline min-w-0 !min-h-[40px] !px-3"><Eye size={14}/> View story</Link>
-            : <button type="button" onClick={() => void save(true)} disabled={saving || coverUploading} className="btn-outline min-w-0 !min-h-[40px] !px-3"><Eye size={14}/> Save draft</button>}
-          <button type="button" onClick={() => void save(false)} disabled={saving || coverUploading} className="btn-primary min-w-0 !min-h-[40px] !px-3"><Send size={14}/> {story && !story.draft ? "Publish changes" : "Publish"}</button>
+            ? <Link href={`/blog/${encodeURIComponent(story.blog_id)}`} target="_blank" rel="noreferrer" className="btn-outline min-w-0 !min-h-[44px] !px-3"><Eye size={14}/> View story</Link>
+            : <button type="button" onClick={() => void save(true)} disabled={saving || coverUploading} className="btn-outline min-w-0 !min-h-[44px] !px-3"><Eye size={14}/> Save draft</button>}
+          <button type="button" onClick={() => void save(false)} disabled={saving || coverUploading} className="btn-primary min-w-0 !min-h-[44px] !px-3"><Send size={14}/> {story && !story.draft ? "Publish changes" : "Publish"}</button>
         </div>
       </div>
     </header>
@@ -194,11 +201,11 @@ export default function EditorForm({ story }: { story?: Story }) {
       <p className="mt-2 max-w-[560px] text-[13px] leading-6 text-[var(--muted)]">Start with a thought. Shape it at your own pace; your draft saves as you write.</p>
     </section>
 
-    {error && <p role="alert" className="mb-5 rounded-[10px] border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-[12px] text-[var(--danger)]">{error}</p>}
+    {error && <p id={!title.trim() ? "story-title-error" : undefined} role="alert" className="mb-5 rounded-[10px] border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-[12px] text-[var(--danger)]">{error}</p>}
     <div className="grid min-w-0 gap-7 sm:gap-8">
       <div className="min-w-0">
         <label htmlFor="story-title" className="sr-only">Story title</label>
-        <input ref={titleInputRef} id="story-title" className="writing-title" value={title} onChange={(event) => { setTitle(event.target.value); markDirty(); }} readOnly={editingLocked} maxLength={180} placeholder="Give your story a title…" aria-invalid={Boolean(error && !title.trim())}/>
+        <textarea ref={(element) => { titleInputRef.current = element; if (element) { element.style.height = "auto"; element.style.height = `${element.scrollHeight}px`; } }} id="story-title" rows={1} className="writing-title" value={title} onChange={(event) => { const normalized = event.currentTarget.value.replace(/[\r\n]+/g, " "); setTitle(normalized); event.currentTarget.style.height = "auto"; event.currentTarget.style.height = `${event.currentTarget.scrollHeight}px`; markDirty(); }} onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }} readOnly={editingLocked} maxLength={180} placeholder="Give your story a title…" aria-invalid={Boolean(error && !title.trim())} aria-describedby={error && !title.trim() ? "story-title-error" : undefined} onInput={(event) => { event.currentTarget.style.height = "auto"; event.currentTarget.style.height = `${event.currentTarget.scrollHeight}px`; }}/>
         <label htmlFor="story-subtitle" className="sr-only">A short introduction</label>
         <textarea id="story-subtitle" className="writing-subtitle mt-4 min-h-[58px]" value={des} onChange={(event) => { setDes(event.target.value); markDirty(); }} readOnly={editingLocked} maxLength={200} placeholder="Add a subtitle that gives readers a reason to stay…"/>
         <div className="mt-1 text-right text-[10px] text-[var(--text-tertiary)]">{des.length}/200</div>
@@ -210,14 +217,14 @@ export default function EditorForm({ story }: { story?: Story }) {
           <span className="font-normal text-[var(--muted)]">Optional · upload from your device, or skip for a text-only story</span>
           <input ref={coverFileRef} type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a cover image file" className="sr-only" disabled={editingLocked || coverUploading} onChange={(event) => { void uploadCover(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }}/>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <button type="button" onClick={() => coverFileRef.current?.click()} disabled={editingLocked || coverUploading} className="btn-outline !min-h-[40px] !px-3">{coverUploading ? "Uploading…" : banner ? "Replace cover image" : "Upload cover image"}</button>
-            {banner && <button type="button" onClick={() => { setBanner(""); setCoverError(""); markDirty(); }} disabled={editingLocked || coverUploading} className="min-h-[40px] rounded-[6px] px-3 text-[12px] font-medium text-[var(--muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--ink)] disabled:opacity-50">Remove</button>}
+            <button type="button" onClick={() => coverFileRef.current?.click()} disabled={editingLocked || coverUploading} className="btn-outline !min-h-[44px] !px-3">{coverUploading ? "Uploading…" : banner ? "Replace cover image" : "Upload cover image"}</button>
+            {banner && <button type="button" onClick={() => { setBanner(""); setCoverError(""); markDirty(); }} disabled={editingLocked || coverUploading} className="min-h-[44px] rounded-[6px] px-3 text-[12px] font-medium text-[var(--muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--ink)] disabled:opacity-50">Remove</button>}
           </div>
           {coverUploading && <p role="status" className="text-[11px] text-[var(--muted)]">Uploading your cover image to Cloudinary…</p>}
           {coverError && <p role="alert" className="text-[11px] text-[var(--danger)]">{coverError}</p>}
           {banner && <figure className="mt-1 min-w-0 overflow-hidden rounded-[8px] border border-[var(--line)] bg-[var(--surface-muted)]"><img src={banner} alt="Cover image preview" className="aspect-[1.8] w-full object-cover"/><figcaption className="truncate px-3 py-2 text-[10px] font-normal text-[var(--muted)]">Uploaded cover image</figcaption></figure>}
         </div>
-        <label className="grid min-w-0 content-start gap-2 text-[12px] font-semibold text-[var(--ink-soft)]">Topics <span className="font-normal text-[var(--muted)]">Add at least one to publish · separate with commas</span><input ref={topicInputRef} list="story-topic-options" className="field min-w-0" value={tagText} onChange={(event) => { setTagText(event.target.value); markDirty(); }} readOnly={editingLocked} placeholder="culture, ideas, notes"/><datalist id="story-topic-options">{storyTopics.map(({ label, tag }) => <option key={tag} value={tag}/>)}</datalist></label>
+        <label className="grid min-w-0 content-start gap-2 text-[12px] font-semibold text-[var(--ink-soft)]">Topics <span className="font-normal text-[var(--muted)]">Add at least one to publish · separate with commas</span><input ref={topicInputRef} list="story-topic-options" className="field min-w-0" value={tagText} onChange={(event) => { setTagText(event.target.value); markDirty(); }} readOnly={editingLocked} placeholder="culture, ideas, notes" aria-invalid={Boolean(topicError)} aria-describedby={topicError ? "story-topics-error" : undefined}/><datalist id="story-topic-options">{storyTopics.map(({ label, tag }) => <option key={tag} value={tag}/>)}</datalist>{topicError && <span id="story-topics-error" role="alert" className="font-normal text-[var(--danger)]">{topicError}</span>}</label>
       </div>
 
       <section id="story-editor" tabIndex={-1} className="min-w-0 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]" aria-label="Story body">
