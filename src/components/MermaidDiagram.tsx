@@ -3,7 +3,8 @@
 import { useEffect, useId, useState } from "react";
 import { normalizeLegacyMermaidSource } from "@/lib/mermaid-block";
 
-type RenderState = { source: string; kind: "loading" } | { source: string; kind: "ready"; svg: string; compatibilityFixed?: boolean } | { source: string; kind: "error"; message: string };
+type DiagramTheme = "neutral" | "dark";
+type RenderState = { source: string; theme: DiagramTheme; kind: "loading" } | { source: string; theme: DiagramTheme; kind: "ready"; svg: string; compatibilityFixed?: boolean } | { source: string; theme: DiagramTheme; kind: "error"; message: string };
 type SvgPurifier = { sanitize: (input: string, options?: Record<string, unknown>) => string };
 type MermaidAssets = {
   mermaid: typeof import("mermaid").default;
@@ -17,15 +18,6 @@ function loadMermaidAssets(): Promise<MermaidAssets> {
   if (!assetsPromise) {
     assetsPromise = Promise.all([import("mermaid"), import("dompurify")]).then(([mermaidModule, purifierModule]) => {
       const mermaid = mermaidModule.default;
-      mermaid.initialize({
-        startOnLoad: false,
-        securityLevel: "strict",
-        theme: "neutral",
-        maxTextSize: 20_000,
-        maxEdges: 300,
-        htmlLabels: false,
-        flowchart: { useMaxWidth: true },
-      });
       const purifierExport = purifierModule.default as unknown as ((window: Window) => SvgPurifier) & { sanitize?: SvgPurifier["sanitize"] };
       const purifier: SvgPurifier = typeof purifierExport === "function" && typeof purifierExport.sanitize !== "function"
         ? purifierExport(window)
@@ -43,14 +35,22 @@ function loadMermaidAssets(): Promise<MermaidAssets> {
 export default function MermaidDiagram({ source, label = "Mermaid diagram" }: { source: string; label?: string }) {
   const reactId = useId();
   const diagramId = `inkwell-mermaid-${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const [state, setState] = useState<RenderState>({ source, kind: "loading" });
+  const [theme, setTheme] = useState<DiagramTheme>("neutral");
+  const [state, setState] = useState<RenderState>({ source, theme: "neutral", kind: "loading" });
+  useEffect(() => {
+    const syncTheme = () => setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "neutral");
+    syncTheme();
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => observer.disconnect();
+  }, []);
   const sourceTooLarge = source.length > 20_000;
   const invalidSource = !source.trim() || sourceTooLarge;
   const currentState: RenderState = invalidSource
-    ? { source, kind: "error", message: sourceTooLarge ? "Diagram source exceeds the 20,000-character rendering limit." : "Diagram source is empty." }
-    : state.source === source
+    ? { source, theme, kind: "error", message: sourceTooLarge ? "Diagram source exceeds the 20,000-character rendering limit." : "Diagram source is empty." }
+    : state.source === source && state.theme === theme
       ? state
-      : { source, kind: "loading" };
+      : { source, theme, kind: "loading" };
   const displaySource = sourceTooLarge ? `${source.slice(0, 20_000)}\n[Diagram source truncated at 20,000 characters]` : source;
 
   useEffect(() => {
@@ -61,6 +61,16 @@ export default function MermaidDiagram({ source, label = "Mermaid diagram" }: { 
     void (async () => {
       try {
         const { mermaid, purifier } = await loadMermaidAssets();
+        if (!active) return;
+        mermaid.initialize({
+          startOnLoad: false,
+          securityLevel: "strict",
+          theme,
+          maxTextSize: 20_000,
+          maxEdges: 300,
+          htmlLabels: false,
+          flowchart: { useMaxWidth: true },
+        });
         let compatibilityFixed = false;
         let result: Awaited<ReturnType<typeof mermaid.render>>;
         try {
@@ -77,17 +87,17 @@ export default function MermaidDiagram({ source, label = "Mermaid diagram" }: { 
         });
         if (!active) return;
         if (!svg || !/<svg(?:\s|>)/i.test(svg)) throw new Error("Mermaid returned no SVG");
-        setState({ source, kind: "ready", svg, compatibilityFixed });
+        setState({ source, theme, kind: "ready", svg, compatibilityFixed });
       } catch (error: unknown) {
         if (active) {
           const message = error instanceof Error ? error.message.split("\n", 1)[0].slice(0, 240) : "The renderer could not process this diagram.";
-          setState({ source, kind: "error", message });
+          setState({ source, theme, kind: "error", message });
         }
       }
     })();
 
     return () => { active = false; };
-  }, [diagramId, invalidSource, source]);
+  }, [diagramId, invalidSource, source, theme]);
 
   return (
     <figure className="my-7 overflow-hidden rounded-md border border-[var(--line)] bg-[var(--surface)]">

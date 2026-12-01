@@ -134,7 +134,7 @@ img { max-width: 100%; }
 .surface { border: 1px solid var(--line); background: var(--surface); }
 .editorial-rule { border-color: var(--line); }
 .skeleton-shape { background: linear-gradient(105deg, var(--surface-muted) 15%, var(--line) 48%, var(--surface-muted) 82%); }
-.story-body { width: 100%; max-width: min(720px, 70ch); overflow-wrap: anywhere; font-size: clamp(17px, calc(.55vw + 15px), 19px); line-height: 1.82; }
+.story-body { width: 100%; max-width: min(720px, 70ch); overflow-wrap: anywhere; color: var(--ink-soft); font-size: clamp(17px, calc(.55vw + 15px), 19px); line-height: 1.82; }
 .story-body > * + * { margin-top: 1.45rem; }
 .story-body > p { margin-block: 1.35rem; font-size: inherit; line-height: inherit; }
 .story-body h2, .story-body h3, .story-body h4 { margin-top: 2.5rem; color: var(--ink); font-family: var(--font-display); font-weight: 500; line-height: 1.2; }
@@ -156,7 +156,6 @@ img { max-width: 100%; }
 .story-code-block .hljs-built_in, .story-code-block .hljs-attr, .story-code-block .hljs-attribute { color: var(--code-title); }
 .story-code-block .hljs-addition { color: var(--code-string); }
 .story-code-block .hljs-deletion { color: var(--danger); }
-.mermaid-diagram svg text, .mermaid-diagram svg tspan { fill: var(--ink) !important; color: var(--ink) !important; }
 
 @media (max-width: 760px) { .shell { width: min(calc(100% - 40px), 620px); } }
 @media (max-width: 420px) { .shell { width: calc(100% - 36px); } .article-shell { width: calc(100% - 48px); } .btn-primary, .btn-outline { min-height: 44px; } }
