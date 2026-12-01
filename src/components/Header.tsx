@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, BookBookmark, CircleUser, Menu, Search, X } from "runeicons-react";
+import { ArrowRight, CircleUser, Menu, Search, X } from "runeicons-react";
 import ThemeToggle from "@/components/ThemeToggle";
 
 export default function Header() {
@@ -61,7 +61,6 @@ export default function Header() {
       <div className="front-masthead shell">
         <div className="front-masthead__topline"><span>AN INDEPENDENT JOURNAL</span><span>STORIES WORTH YOUR TIME</span></div>
         <Link href="/" className="front-masthead__brand" aria-label="Inkwell home" onClick={closeMenu}>
-          <span className="front-masthead__mark" aria-hidden="true"><BookBookmark size={25}/></span>
           <span>Inkwell</span>
         </Link>
         <p className="front-masthead__tagline">A little room to think.</p>
@@ -75,11 +74,11 @@ export default function Header() {
         </div>
       </div>
       <div className="global-header__mobile shell">
-        <Link href="/" className="global-header__mobile-brand" aria-label="Inkwell home" onClick={closeMenu}><BookBookmark size={19} aria-hidden="true"/><span>Inkwell</span><small>A little room to think.</small></Link>
+        <Link href="/" className="global-header__mobile-brand" aria-label="Inkwell home" onClick={closeMenu}><span>Inkwell</span><small>A little room to think.</small></Link>
         <div className="global-header__mobile-actions"><ThemeToggle/><button ref={menuButtonRef} type="button" onClick={() => setMobileOpen((open) => !open)} aria-label={mobileOpen ? "Close menu" : "Open menu"} aria-expanded={mobileOpen} aria-controls="mobile-navigation">{mobileOpen ? <X size={18}/> : <Menu size={18}/>}</button></div>
       </div>
     </> : <div className="global-header__bar shell">
-      <Link href="/" className="global-header__section-brand" aria-label="Inkwell home" onClick={closeMenu}><BookBookmark size={19} aria-hidden="true"/><span>Inkwell</span></Link>
+      <Link href="/" className="global-header__section-brand" aria-label="Inkwell home" onClick={closeMenu}><span>Inkwell</span></Link>
       <nav className="masthead-links global-header__section-links" aria-label="Main navigation">
         <Link className={navClass("/stories")} href="/stories" aria-current={isActive("/stories") ? "page" : undefined}>Explore</Link>
         <Link className={navClass("/write")} href="/write" aria-current={isActive("/write") ? "page" : undefined}>Write</Link>
