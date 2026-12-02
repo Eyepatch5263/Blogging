@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
-import { ArrowLeft, Heart, MessageCircle, Pencil, Send, Trash2 } from "runeicons-react";
+import { ArrowLeft, Heart, MessageCircle, Pencil, Send, Share2, Trash2 } from "runeicons-react";
 import StoryCodeBlock from "@/components/StoryCodeBlock";
 import StoryCard from "@/components/StoryCard";
 import MermaidDiagram from "@/components/MermaidDiagram";
@@ -211,7 +211,7 @@ export default function StoryReader({ story, relatedStories = [] }: { story: Sto
         <div role="group" aria-label="Story actions" className="mt-3 flex flex-wrap items-center gap-1.5">
           <button type="button" onClick={toggleLike} disabled={likeBusy || sessionStatus === "loading" || Boolean(session?.user && !likeReady)} className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 transition-colors disabled:cursor-wait disabled:opacity-60 ${liked ? "text-[var(--danger)]" : "text-[var(--ink-soft)] hover:bg-[var(--surface-muted)]"}`} aria-pressed={liked === true} aria-label={likeLoadError ? "Like status unavailable" : liked ? "Unlike this story" : "Like this story"}><Heart size={16}/>{likeBusy ? "Saving…" : session?.user && !likeReady && !likeLoadError ? "Checking…" : likeCount !== null ? likeCount : null}</button>
           {session?.user && likeLoadError && <button type="button" onClick={() => setLikeRetry((count) => count + 1)} className="min-h-11 rounded px-2 text-[11px] font-semibold text-[var(--danger)] underline" aria-label="Retry checking your like status">Retry</button>}
-          <a href="#story-comment" className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 transition-colors hover:bg-[var(--surface-muted)]" aria-label={commentCount === null ? "Join the conversation" : `${commentCount} comments; jump to the conversation`}><MessageCircle size={16}/>{commentCount === null ? "Comments" : `${commentCount} comments`}</a>
+          <a href="#story-comment" className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 transition-colors hover:bg-[var(--surface-muted)]" aria-label={commentCount === null ? "Join the conversation" : `${commentCount} comments; jump to the conversation`}><MessageCircle size={16}/>{commentCount !== null && <span>{commentCount}</span>}</a>
           <button type="button" onClick={async () => {
             setShareMessage("");
             try {
@@ -222,7 +222,7 @@ export default function StoryReader({ story, relatedStories = [] }: { story: Sto
               try { await navigator.clipboard.writeText(window.location.href); setShareMessage("Story link copied."); }
               catch { setShareMessage("Copy this story’s address from your browser bar."); }
             }
-          }} className="inline-flex min-h-11 items-center rounded-full px-3 text-[var(--ink-soft)] transition-colors hover:bg-[var(--surface-muted)]" aria-label="Share this story">Share</button>
+          }} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--ink-soft)] transition-colors hover:bg-[var(--surface-muted)]" aria-label="Share this story"><Share2 size={16}/></button>
           {canEditStory && <Link href={`/write/${encodeURIComponent(story.blog_id)}`} aria-label={`Edit ${story.title}`} title="Edit story" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--ink-soft)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--terracotta)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]"><Pencil size={16}/></Link>}
         </div>
         {shareMessage && <p role="status" className="mt-1 text-[11px] text-[var(--muted)]">{shareMessage}</p>}
