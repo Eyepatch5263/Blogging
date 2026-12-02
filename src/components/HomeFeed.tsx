@@ -73,6 +73,7 @@ export default function HomeFeed({
 
   const lead = stories[0];
   const remaining = lead ? stories.slice(1) : [];
+  const topicOptions = [{ label: "Everything", tag: "all" }, ...storyTopics];
 
   return <main className={`journal-page shell pb-14 sm:pb-20 ${isExplore ? "journal-page--explore" : "journal-page--home"}`}>
     {isExplore ? <section className="archive-intro">
@@ -96,12 +97,15 @@ export default function HomeFeed({
     </section>}
 
     <section id="topics" className="interest-rail" aria-label="Browse stories by interest">
-      <div className="interest-rail__heading"><span className="eyebrow">Browse by interest</span><span aria-hidden="true" className="interest-rail__rule"/></div>
-      <div className="topic-scroll interest-rail__items" role="group" aria-label="Filter stories by topic">
-        {[{ label: "Everything", tag: "all" }, ...storyTopics].map(({ label, tag }) => <button key={tag} type="button" onClick={() => { if (tag !== active) chooseCategory(tag); }} aria-pressed={active === tag} className={`interest-chip ${active === tag ? "is-active" : ""}`}>
+      <div className="interest-rail__heading"><span className="eyebrow">Browse by interest</span></div>
+      <div className="interest-rail__items" role="group" aria-label="Filter stories by topic">
+        {topicOptions.map(({ label, tag }) => <button key={tag} type="button" onClick={() => { if (tag !== active) chooseCategory(tag); }} aria-pressed={active === tag} className={`interest-chip ${active === tag ? "is-active" : ""}`}>
           {active === tag && <motion.span layoutId="active-category" className="interest-chip__active" transition={{ duration: reduceMotion ? 0 : .2 }}/>}<span className="interest-chip__label">{label}</span>
         </button>)}
       </div>
+      <label className="interest-rail__mobile"><span className="eyebrow">Topic</span><select value={active} aria-label="Filter stories by topic" onChange={(event) => { if (event.currentTarget.value !== active) chooseCategory(event.currentTarget.value); }}>
+        {topicOptions.map(({ label, tag }) => <option key={tag} value={tag}>{label}</option>)}
+      </select></label>
     </section>
 
     {!isExplore && <section className="cover-section" aria-labelledby="cover-title" aria-busy={busy}>
