@@ -192,8 +192,8 @@ img { max-width: 100%; }
 .global-header__section-account .masthead-signout { display: none; }
 .global-header__mobile, .global-header__section-mobile { display: none; }
 .global-header__mobile-actions { align-items: center; gap: 8px; }
-.global-header__mobile-actions > button { display: inline-flex; width: 42px; height: 42px; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 4px; color: var(--ink); }
-.global-header__mobile-actions > button:hover { border-color: var(--line); background: var(--surface-muted); }
+.global-header__mobile-actions > button:not(.theme-toggle) { display: inline-flex; width: 42px; height: 42px; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 4px; color: var(--ink); }
+.global-header__mobile-actions > button:not(.theme-toggle):hover { border-color: var(--line); background: var(--surface-muted); }
 .global-header__mobile-nav { overflow: hidden; border-top: 1px solid var(--line); background: var(--paper); }
 .global-header__mobile-nav-inner { display: grid; gap: 2px; padding-block: 12px 16px; }
 .global-header__mobile-nav-inner > a, .global-header__mobile-nav-inner > button { display: flex; min-height: 46px; align-items: center; border-bottom: 1px solid var(--line); padding: 0 4px; color: var(--ink-soft); font-size: 14px; text-align: left; }

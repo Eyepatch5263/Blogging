@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, ArrowUpRight, Pencil, Sparkles } from "runeicons-react";
+import { ArrowRight, ArrowUpRight, Sparkles } from "runeicons-react";
 import StoryCard from "@/components/StoryCard";
 import { StoryListSkeleton } from "@/components/PageSkeleton";
 import type { Story } from "@/types/blog";
@@ -83,8 +83,8 @@ export default function HomeFeed({
         <div className="front-intro__aside">
           <p>Ideas that stay with you. Perspectives that make you think. Stories written by people who have something to say.</p>
           <div className="front-intro__actions">
-            <Link href="/stories" className="btn-primary">Explore Stories <ArrowRight size={15}/></Link>
-            <Link href="/write" className="btn-outline">Start Writing <Pencil size={15}/></Link>
+            <Link href="/stories" className="btn-primary">Explore Stories</Link>
+            <Link href="/write" className="btn-outline">Start Writing</Link>
           </div>
         </div>
       </div>
