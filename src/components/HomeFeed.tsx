@@ -7,7 +7,6 @@ import { ArrowRight, ArrowUpRight, Pencil, Sparkles } from "runeicons-react";
 import StoryCard from "@/components/StoryCard";
 import { StoryListSkeleton } from "@/components/PageSkeleton";
 import type { Story } from "@/types/blog";
-import { storyTopics } from "@/lib/topics";
 
 type FeedVariant = "home" | "explore";
 
@@ -62,10 +61,6 @@ export default function HomeFeed({
     }
   };
 
-  const chooseCategory = (value: string) => {
-    setActive(value);
-    void loadStories(value, sortMode);
-  };
   const changeSort = (mode: "latest" | "popular") => {
     setSortMode(mode);
     void loadStories(active, mode);
@@ -73,7 +68,6 @@ export default function HomeFeed({
 
   const lead = stories[0];
   const remaining = lead ? stories.slice(1) : [];
-  const topicOptions = [{ label: "Everything", tag: "all" }, ...storyTopics];
 
   return <main className={`journal-page shell pb-14 sm:pb-20 ${isExplore ? "journal-page--explore" : "journal-page--home"}`}>
     {isExplore ? <section className="archive-intro">
@@ -95,18 +89,6 @@ export default function HomeFeed({
         </div>
       </div>
     </section>}
-
-    <section id="topics" className="interest-rail" aria-label="Browse stories by interest">
-      <div className="interest-rail__heading"><span className="eyebrow">Browse by interest</span></div>
-      <div className="interest-rail__items" role="group" aria-label="Filter stories by topic">
-        {topicOptions.map(({ label, tag }) => <button key={tag} type="button" onClick={() => { if (tag !== active) chooseCategory(tag); }} aria-pressed={active === tag} className={`interest-chip ${active === tag ? "is-active" : ""}`}>
-          {active === tag && <motion.span layoutId="active-category" className="interest-chip__active" transition={{ duration: reduceMotion ? 0 : .2 }}/>}<span className="interest-chip__label">{label}</span>
-        </button>)}
-      </div>
-      <label className="interest-rail__mobile"><span className="eyebrow">Topic</span><select value={active} aria-label="Filter stories by topic" onChange={(event) => { if (event.currentTarget.value !== active) chooseCategory(event.currentTarget.value); }}>
-        {topicOptions.map(({ label, tag }) => <option key={tag} value={tag}>{label}</option>)}
-      </select></label>
-    </section>
 
     {!isExplore && <section className="cover-section" aria-labelledby="cover-title" aria-busy={busy}>
       <div className="section-heading section-heading--cover">
@@ -134,7 +116,7 @@ export default function HomeFeed({
               {(isExplore ? stories : remaining).map((story) => <StoryCard key={story.blog_id} story={story}/>)}</motion.div>
               : error ? null
                 : lead && !isExplore ? <div className="journal-empty journal-empty--compact"><p>More stories will appear here as the journal grows.</p></div>
-                  : <div className="journal-empty journal-empty--compact"><p>No published stories in this section yet. Try another interest or explore all stories.</p><button type="button" className="text-link" onClick={() => chooseCategory("all")}>Show everything <ArrowRight size={14}/></button></div>}
+                  : <div className="journal-empty journal-empty--compact"><p>No published stories in this section yet. Check back soon for new stories.</p></div>}
         </AnimatePresence>
       </section>
 

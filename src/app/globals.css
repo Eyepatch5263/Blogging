@@ -219,18 +219,6 @@ img { max-width: 100%; }
 .archive-intro__body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, .52fr); align-items: end; gap: 38px; margin-top: 18px; }
 .archive-intro h1 { max-width: 790px; font-size: clamp(46px, 7vw, 82px); font-weight: 500; letter-spacing: -.06em; line-height: .98; text-wrap: balance; }
 .archive-intro__body > p { max-width: 390px; margin: 0 0 5px; color: var(--text-secondary); font-size: 15px; line-height: 1.75; }
-.interest-rail { margin-top: 14px; padding: 15px 0 10px; }
-.interest-rail__heading { margin-bottom: 4px; }
-.interest-rail__items { display: flex; flex-wrap: wrap; align-items: center; gap: 0 23px; }
-.interest-chip { position: relative; display: inline-flex; min-height: 40px; flex: 0 0 auto; align-items: center; justify-content: center; border: 0; border-radius: 0; padding: 0; background: transparent; color: var(--muted); font-size: 13px; font-weight: 500; transition: color .16s ease; }
-.interest-chip:focus-visible { z-index: 2; }
-.interest-chip:hover:not(.is-active) { color: var(--ink); }
-.interest-chip.is-active { color: var(--ink); font-weight: 650; }
-.interest-chip__active { position: absolute; right: 0; bottom: 0; left: 0; height: 2px; background: var(--accent); }
-.interest-chip__label { position: relative; z-index: 1; }
-.interest-rail__mobile { display: none; }
-.interest-rail__mobile .eyebrow { white-space: nowrap; }
-.interest-rail__mobile select { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--line); border-radius: 6px; padding: 0 12px; background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 500; }
 .cover-section { padding-top: 31px; }
 .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; }
 .section-heading h2 { margin-top: 5px; font-size: clamp(27px, 3vw, 36px); font-weight: 500; letter-spacing: -.045em; line-height: 1.12; }
@@ -362,9 +350,6 @@ img { max-width: 100%; }
   .archive-intro { padding-top: 28px; }
   .archive-intro h1 { font-size: clamp(43px, 11vw, 64px); }
   .archive-intro__body > p { font-size: 14px; }
-  .interest-rail { margin-top: 10px; padding: 12px 0; }
-  .interest-rail__heading, .interest-rail__items { display: none; }
-  .interest-rail__mobile { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
   .section-heading--cover { align-items: end; }
   .section-heading__note { max-width: 106px; text-align: right; }
   .story-card--feature { grid-template-columns: 1fr; gap: 18px; padding-bottom: 24px; }
